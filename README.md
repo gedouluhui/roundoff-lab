@@ -13,7 +13,7 @@ Compare weight-only quantization policies on your own matrices, inspect which ou
 
 ## New: discovery-frozen candidate validation (0.2 alpha)
 
-Version **0.2.0a1** adds discovery-frozen candidate validation. The hosted link above remains the v0.1 demo; download the v0.2.0a1 pre-release or install this checkout. Existing `analyze`/`demo` commands and schema-1 JSON remain supported.
+Version **0.2.0a2** adds discovery-frozen candidate validation. The hosted link above remains the v0.1 demo; download the v0.2.0a2 pre-release or install this checkout. Existing `analyze`/`demo` commands and schema-1 JSON remain supported.
 
 Bring already-dequantized weights from your quantizer, or combine them with RoundoffLab simulations. Pick using **discovery** inputs; inspect the fixed candidate on separately supplied **validation** inputs. The report keeps its selection fixed while switching cohort views. No checkpoint loading or model conversion is added.
 
@@ -205,7 +205,7 @@ Expected: The missing matrices are rejected with exit 2 and no report is publish
 Evidence includes hand-calculated ties, a separate scalar quantization oracle, zero/tail groups, independent output arithmetic, isotropic ranking controls, real CLI round trips, overwrite protection, inert injection strings, and named mutations. Measurements are single-layer float64 diagnostics, not deployment-kernel or model-accuracy results.
 
 ### Support status
-Version 0.2.0a1 is an alpha supporting Python 3.10+ and NumPy. GitHub release assets are documented; this is not a PyPI installation instruction. Maintenance is best-effort with no SLA.
+Version 0.2.0a2 is an alpha supporting Python 3.10+ and NumPy. GitHub release assets are documented; this is not a PyPI installation instruction. Maintenance is best-effort with no SLA.
 
 ### Limitations
 The tool does not load checkpoints, convert models, quantize activations, implement asymmetric zero points or GPTQ/AWQ, measure GPU kernels, or evaluate task accuracy. Element guards are not peak-RSS or runtime guarantees, and BLAS/platform differences can affect final bits.

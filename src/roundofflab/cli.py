@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 
+from . import __version__
 from .analysis import analyze
 from .demo import make_demo
 from .io import load_candidates, load_configs, load_npy, npy_bytes, write_artifacts
@@ -15,7 +16,7 @@ from .report import render_report
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="roundofflab", description=
         "Compare weight error and linear-layer output error. CPU fake quantization, no uploads.")
-    parser.add_argument("--version", action="version", version="roundofflab 0.2.0a1")
+    parser.add_argument("--version", action="version", version="roundofflab " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("demo", help="generate synthetic inputs and a self-contained report")
     demo.add_argument("--scenario", choices=("quiet-outlier", "active-outlier"), default="quiet-outlier")
