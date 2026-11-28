@@ -1,4 +1,5 @@
-include LICENSE README.md README.zh-CN.md
-include docs/DESIGN.md docs/VALIDATION_STUDY.md
+include LICENSE README.md README.zh-CN.md CONTRIBUTING.md CHANGELOG.md SECURITY.md CODE_OF_CONDUCT.md
+include docs/DESIGN.md docs/VALIDATION_STUDY.md docs/*.html docs/*.json docs/*.svg
+include scripts/check_docs.py
 recursive-include examples *.py *.json
 recursive-include tests *.py
