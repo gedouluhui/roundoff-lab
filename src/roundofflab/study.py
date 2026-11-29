@@ -1,6 +1,8 @@
 """Discovery-frozen selection with separately reported validation evidence."""
 from __future__ import annotations
+from collections import Counter
 from collections.abc import Mapping
+from hashlib import sha256
 from itertools import combinations
 import json
 import re
@@ -8,7 +10,9 @@ import re
 import numpy as np
 from .analysis import POLICY, _heatmap, _mse, fingerprint
 from .quantize import Config, default_configs, quantize, validate_matrix
-from .study_metrics import evaluate
+from .study_metrics import (BOOTSTRAP_CONFIDENCE_LEVEL, BOOTSTRAP_SEED,
+                            DEFAULT_BOOTSTRAP_SAMPLES, MAX_BOOTSTRAP_SAMPLES,
+                            MIN_BOOTSTRAP_SAMPLES, evaluate)
 
 WARNINGS = [
     "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
@@ -24,9 +28,33 @@ def _matrix_shape(array, name):
         raise ValueError(f"{name} must be a nonempty 2D float32/64 matrix")
 
 
+def _numeric_row_counts(inputs, batch_rows):
+    """Count exact numeric rows after dtype-independent float64 canonicalization."""
+    counts = Counter()
+    for start in range(0, len(inputs), batch_rows):
+        rows = np.array(inputs[start:start + batch_rows], dtype=np.float64, order='C', copy=True)
+        rows[rows == 0] = 0.0  # Numeric equality does not distinguish signed zero.
+        for row in rows:
+            counts[sha256(row.tobytes()).digest()] += 1
+    return counts
+
+
+def _overlap_check(discovery, validation, batch_rows):
+    discovery_counts = _numeric_row_counts(discovery, batch_rows)
+    validation_counts = _numeric_row_counts(validation, batch_rows)
+    shared = sum((discovery_counts & validation_counts).values())
+    identical = discovery.shape == validation.shape and np.array_equal(discovery, validation)
+    status = 'identical_cohorts' if identical else 'partial_overlap' if shared else 'no_exact_overlap'
+    return {"method": "float64_numeric_row_sha256_multiset", "shared_row_occurrences": shared,
+            "discovery_sample_count": len(discovery), "validation_sample_count": len(validation),
+            "discovery_fraction": shared / len(discovery), "validation_fraction": shared / len(validation),
+            "status": status}
+
+
 def study(weights, discovery, validation, *, candidates=None, configs=None, selected=None,
           selection_metric="propagated_mse", batch_rows=256, max_elements=4_000_000,
-          max_output_elements=4_000_000, title="Candidate validation study") -> dict:
+          max_output_elements=4_000_000, title="Candidate validation study",
+          bootstrap_samples=DEFAULT_BOOTSTRAP_SAMPLES) -> dict:
     """Freeze each candidate, select on discovery only, and report validation.
 
     candidates maps names to ALREADY-dequantized matrices; nothing is inferred
@@ -42,6 +70,8 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
         raise ValueError("selection_metric must be propagated_mse or output_mse")
     if type(batch_rows) is not int or not 1 <= batch_rows <= 4096:
         raise ValueError("batch_rows must be an integer from 1 to 4096")
+    if type(bootstrap_samples) is not int or not 1 <= bootstrap_samples <= MAX_BOOTSTRAP_SAMPLES:
+        raise ValueError(f"bootstrap_samples must be an integer from 1 to {MAX_BOOTSTRAP_SAMPLES}")
     for name, limit in (("max_elements", max_elements), ("max_output_elements", max_output_elements)):
         if type(limit) is not int or limit < 1:
             raise ValueError(f"{name} must be a positive integer")
@@ -87,6 +117,14 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                                         "numpy_version": np.__version__, "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
                                         "cohort": name, "batch_rows": batch_rows},
                          "configurations": [], "ranking_reversals": [], "warnings": list(WARNINGS)}
+    confidence = {"method": "row_percentile_bootstrap", "seed": BOOTSTRAP_SEED,
+                  "bootstrap_samples": bootstrap_samples, "confidence_level": BOOTSTRAP_CONFIDENCE_LEVEL,
+                  "minimum_samples": MIN_BOOTSTRAP_SAMPLES, "resampling_unit": "input_row",
+                  "used_for_selection": False, "cohorts": {}}
+    for name, inputs in (("discovery", discovery), ("validation", validation)):
+        confidence['cohorts'][name] = {"sample_count": len(inputs),
+            "status": "ok" if len(inputs) >= MIN_BOOTSTRAP_SAMPLES else "insufficient_samples",
+            "configurations": {}}
     sources = [(c.id, c, None) for c in configs] + [('external:' + name, None, arr) for name, arr in candidates.items()]
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):
@@ -105,7 +143,10 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                             "group_size": config.group_size if config and config.mode == "group" else None,
                             "percentile": float(config.percentile) if config else None}
                 for cohort, inputs in (("discovery", discovery), ("validation", validation)):
-                    evaluation = evaluate(w, q, inputs, batch_rows=batch_rows)
+                    evaluation = evaluate(w, q, inputs, batch_rows=batch_rows,
+                                          bootstrap_samples=bootstrap_samples)
+                    confidence['cohorts'][cohort]['configurations'][candidate_id] = \
+                        evaluation['confidence_intervals']['metrics']
                     metrics = {"weight_mse": weight_mse, "weight_max_abs_error": float(np.max(np.abs(difference))),
                                "scale_count": quantized.scale_count if quantized else None,
                                "clipped_count": quantized.clipped_count if quantized else None, **evaluation['metrics']}
@@ -128,15 +169,24 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
     validation_value = next(c['metrics'][selection_metric] for c in validation_entries if c['id'] == selected_id)
     best_value = min(c['metrics'][selection_metric] for c in validation_entries)
     identical = discovery.shape == validation.shape and np.array_equal(discovery, validation)
+    overlap = _overlap_check(discovery, validation, batch_rows)
     warnings = list(WARNINGS)
     if identical:
         warnings.insert(0, "Discovery and validation contain identical numeric values; this is not a holdout check.")
+    elif overlap['shared_row_occurrences']:
+        warnings.insert(0, f"Partial cohort overlap: {overlap['shared_row_occurrences']} discovery row(s) "
+                          "exactly match validation row(s) by numeric value; independence is not established.")
+    for cohort, view in confidence['cohorts'].items():
+        if view['status'] == 'insufficient_samples':
+            warnings.append(f"Bootstrap confidence intervals for {cohort} are unavailable: at least two samples are required.")
     result = {"schema_version": 2, "report_type": "validation_study", "title": title,
               "cohorts": cohorts, "selection": {"method": "user_declared" if selected is not None else "discovery_minimum",
               "candidate_id": selected_id, "metric": selection_metric, "discovery_value": discovery_value,
               "validation_value": validation_value, "validation_best_ids": sorted(c['id'] for c in validation_entries
               if c['metrics'][selection_metric] == best_value), "excess_validation_metric": validation_value - best_value},
-              "cohort_checks": {"identical_values": bool(identical), "independence_verified": False},
+              "cohort_checks": {"identical_values": bool(identical), "independence_verified": False,
+                               "exact_row_overlap": overlap},
+              "confidence_intervals": confidence,
               "warnings": warnings}
     try:
         json.dumps(result, allow_nan=False)

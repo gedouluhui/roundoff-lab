@@ -1,6 +1,6 @@
 # RoundoffLab：量化误差，不只看权重
 
-[交互演示](https://gedouluhui.github.io/roundoff-lab/) · [English](README.md) · [完整数值契约](docs/DESIGN.md)
+[候选发现／验证演示](https://gedouluhui.github.io/roundoff-lab/study/) · [English](README.md) · [完整数值契约](docs/DESIGN.md)
 
 输入权重矩阵 `W[输出通道, 输入通道]` 和代表性输入 `X[样本, 输入通道]`，分别比较量化后的权重误差与 `X @ W.T` 输出误差。生成一个可离线打开、切换策略、检查通道及导出 JSON 的 HTML 报告。
 
@@ -8,7 +8,7 @@
 
 ## 本分支新增：0.2.0a2 候选验证工作流
 
-0.2.0a2新增冻结候选验证；顶部在线链接仍是v0.1演示，请下载0.2.0a2预发行版或从当前源码安装。旧`analyze`／`demo`和schema-1数据继续兼容。
+0.2.0a2新增冻结候选验证；顶部在线演示现已使用schema-2研究报告渲染器，可在当前源码中本地复现。旧`analyze`／`demo`命令和schema-1数据继续兼容。
 
 新增`study`直接接受外部工具**已经反量化**的浮点权重文件，不二次量化，不从名称猜测GPTQ/AWQ身份、位数、尺度数或裁剪数量。W与候选必须采用同一个`[输出通道,输入通道]`坐标顺序；同形状不证明语义对齐。
 
@@ -22,10 +22,12 @@ python examples/build_study.py --out candidate-study
 自己的候选清单`candidates.json`形如`{"a":"exports/a.npy","b":"exports/b.npy"}`；相对路径从清单目录解析：
 
 ```sh
-python -m roundofflab study --weights weights.npy --discovery discovery.npy --validation validation.npy --candidates candidates.json --out result
+python -m roundofflab study --weights weights.npy --discovery discovery.npy --validation validation.npy --candidates candidates.json --bootstrap-samples 1000 --out result
 ```
 
 默认依据discovery的`propagated_mse`选择；`--selected external:a`可保持此前已选定的候选。validation不参与选择；不同文件／指纹不证明独立采样，反复看validation再改参数属于数据复用。数值完全相同的两组输入会另给复用警告，没警告也不是无泄漏证明。
+
+每个候选在每个队列中还报告观测误差与传播MSE的95%百分位bootstrap置信区间：固定种子**1729**，默认**1,000次按输入行重采样**，次数明确写入JSON和HTML；`--bootstrap-samples`只改变重采样次数。队列少于两行时返回`insufficient_samples`和空区间，不编造确定性。区间仅作描述，绝不参与选择、改选或排名。报告还按数值精确匹配统计共有行次数，并在部分重叠时警告；该检查不能识别变换后的近重复，也不能证明独立性。
 
 新报告分别列出“两次float64前向相减的观测误差”和“直接计算`X @ (Wq-W).T`的传播误差”。例如`W=[[1,.1]]`、`Wq=[[1,0]]`、`X=[[1e16,1]]`，前者可能为零，后者MSE仍为0.01。工具不再将这种舍入掩蔽视作没有影响，但两者都不代表任意精度真值或部署内核表现。
 

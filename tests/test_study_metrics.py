@@ -23,6 +23,27 @@ class BatchedMetricsTests(unittest.TestCase):
         for actual,old in zip((w,q,x),before):
             np.testing.assert_array_equal(actual,old)
 
+    def test_bootstrap_interval_has_hand_derived_percentile_bounds(self):
+        result=evaluate(np.zeros((1,1)),np.ones((1,1)),np.array([[0.],[2.]]),
+                        bootstrap_samples=64)
+        evidence=result['confidence_intervals']
+        self.assertEqual(evidence['seed'],1729)
+        self.assertEqual(evidence['bootstrap_samples'],64)
+        self.assertEqual(evidence['sample_count'],2)
+        self.assertEqual(evidence['status'],'ok')
+        # Row MSE values are 0 and 4. Every two-row resample has mean 0, 2 or 4;
+        # the 2.5th and 97.5th percentiles are therefore exactly 0 and 4.
+        for metric in ('output_mse','propagated_mse'):
+            self.assertEqual(evidence['metrics'][metric],{'lower':0.0,'upper':4.0})
+
+    def test_bootstrap_intervals_are_stable_across_batch_boundaries(self):
+        rng=np.random.default_rng(23)
+        w=rng.normal(size=(3,5));q=w+rng.normal(size=w.shape)*.2;x=rng.normal(size=(17,5))
+        first=evaluate(w,q,x,batch_rows=1,bootstrap_samples=96)
+        second=evaluate(w,q,x,batch_rows=7,bootstrap_samples=96)
+        self.assertEqual(first['confidence_intervals'],second['confidence_intervals'])
+        self.assertEqual(first['metrics'],second['metrics'])
+
     def test_forward_rounding_mask_does_not_hide_propagation(self):
         r = evaluate(np.array([[1.,.1]]),np.array([[1.,0.]]),np.array([[1e16,1.]]))
         self.assertEqual(r['metrics']['output_mse'],0)

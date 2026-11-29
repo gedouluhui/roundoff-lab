@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Regenerate the public demo with the schema-2 study renderer and add deterministic 95% row-bootstrap intervals plus exact partial cohort-overlap diagnostics without changing frozen selection.
+
 ## 0.2.0a2 — 2026-11-28
 
 - Align public governance, bilingual quickstarts, issue templates, documentation validation, and immutable CI Action pins.

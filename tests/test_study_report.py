@@ -23,6 +23,19 @@ class StudyReportTests(unittest.TestCase):
         self.assertIn('independence',static)
         self.assertIn('forward',static)
 
+    def test_static_report_surfaces_bootstrap_and_overlap_evidence(self):
+        w=np.zeros((1,1))
+        report=study(w,np.array([[0.],[1.],[2.]]),np.array([[1.],[3.],[4.]]),
+                     candidates={'a':np.ones((1,1)),'b':np.full((1,1),2.)},bootstrap_samples=32)
+        page=render_report(report)
+        static=page.split('<script id="report-data"')[0]
+        self.assertIn('95% bootstrap CI',static)
+        self.assertIn('Partial cohort overlap',static)
+        self.assertIn('Bootstrap uncertainty',static)
+        self.assertIn('descriptive only',static)
+        payload=re.search(r'<script id="report-data" type="application/json">(.*?)</script>',page,re.S)
+        self.assertEqual(json.loads(payload.group(1)),report)
+
     def test_fingerprint_has_explicit_word_break_rule(self):
         page=render_report(self.make_study())
         self.assertTrue('#candidate-origin{overflow-wrap:anywhere}' in page)

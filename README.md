@@ -4,7 +4,7 @@
 
 Compare weight-only quantization policies on your own matrices, inspect which output channels change, and share the evidence as a single offline HTML file. No GPU, model conversion, API key or server.
 
-[Try the interactive example](https://gedouluhui.github.io/roundoff-lab/) · [中文说明](README.zh-CN.md) · [Numerical contract](docs/DESIGN.md)
+[Try the discovery/validation study](https://gedouluhui.github.io/roundoff-lab/study/) · [中文说明](README.zh-CN.md) · [Numerical contract](docs/DESIGN.md)
 
 [![CI](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -13,7 +13,7 @@ Compare weight-only quantization policies on your own matrices, inspect which ou
 
 ## New: discovery-frozen candidate validation (0.2 alpha)
 
-Version **0.2.0a2** adds discovery-frozen candidate validation. The hosted link above remains the v0.1 demo; download the v0.2.0a2 pre-release or install this checkout. Existing `analyze`/`demo` commands and schema-1 JSON remain supported.
+Version **0.2.0a2** adds discovery-frozen candidate validation. The hosted first-screen demo now uses the schema-2 study renderer; install this checkout to generate the same evidence locally. Existing `analyze`/`demo` commands and schema-1 JSON remain supported.
 
 Bring already-dequantized weights from your quantizer, or combine them with RoundoffLab simulations. Pick using **discovery** inputs; inspect the fixed candidate on separately supplied **validation** inputs. The report keeps its selection fixed while switching cohort views. No checkpoint loading or model conversion is added.
 
@@ -31,12 +31,14 @@ For your own data, put candidate file paths in `candidates.json`:
 ```
 
 ```sh
-python -m roundofflab study --weights weights.npy --discovery discovery.npy --validation validation.npy --candidates candidates.json --out study-result
+python -m roundofflab study --weights weights.npy --discovery discovery.npy --validation validation.npy --candidates candidates.json --bootstrap-samples 1000 --out study-result
 ```
 
 Relative candidate paths resolve from the manifest directory. Matrices must have the same `[out,in]` layout as the original W and must **already be dequantized**; no second quantization is performed. The report calls these **user-declared external candidates**, not verified GPTQ/AWQ models. Scale counts, clipping counts and bit widths remain unknown rather than being invented. Fingerprints cannot establish semantic coordinate alignment.
 
 By default the choice minimizes discovery **propagated MSE**, with ID order breaking exact ties. `--selected external:export-a` honors an already chosen candidate; `--selection-metric output_mse` explicitly selects using observed forward error instead. Validation never selects the candidate. Different files/fingerprints do not prove independent sampling, and repeated tuning after viewing validation reuses that data. Identical numeric cohorts receive an additional reuse warning; absence of that warning does not certify no overlap.
+
+Each candidate and cohort also reports 95% percentile bootstrap confidence intervals for observed and propagated MSE: **1,000 input-row resamples**, fixed seed **1729**, with the resample count recorded in JSON and HTML. `--bootstrap-samples` changes only the number of resamples. Fewer than two cohort rows produce an explicit `insufficient_samples` status and null intervals, not fabricated certainty. Intervals are descriptive only and never select, reselect or rank candidates. Exact numeric row matching counts shared row occurrences and warns about partial overlap; it cannot detect transformed near-duplicates or certify independence.
 
 ### Why two output-error measurements?
 
@@ -55,7 +57,7 @@ The [`study()` Python API](docs/VALIDATION_STUDY.md) returns a schema-2 bundle; 
 from roundofflab import study, render_report
 report = study(w, discovery, validation,
                candidates={"export-a": candidate_a, "export-b": candidate_b},
-               batch_rows=64)
+               batch_rows=64, bootstrap_samples=1000)
 ```
 
 With PyTorch already installed, `python examples/pytorch_export.py --out torch-example` exercises a **real quantized tensor's `dequantize()`** and a deliberately wrong export omitting its zero point. The data is synthetic; it does not test pretrained models, activation quantization or deployed kernels. Torch is not installed by RoundoffLab and is not a runtime dependency. The optional integration test is explicitly skipped when unavailable.
