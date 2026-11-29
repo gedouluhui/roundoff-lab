@@ -107,7 +107,7 @@ python -m roundofflab analyze --weights missing.npy --inputs missing.npy --out i
 证据包括手算平局、独立标量量化 oracle、零/尾组、独立输出算术、各向同性排序对照、真实 CLI 往返、覆盖保护和惰性注入字符串，以及命名变异。测量是单层 float64 诊断，不是部署 kernel 或模型准确率结果。
 
 ### 支持状态
-版本 0.2.0a2 是 alpha，支持 Python 3.10+ 和 NumPy。文档使用 GitHub Release 资产；这不是 PyPI 安装说明。维护为尽力而为，不提供 SLA。
+版本 0.2.0a3 是 alpha，支持 Python 3.10+ 和 NumPy。文档使用 GitHub Release 资产；这不是 PyPI 安装说明。维护为尽力而为，不提供 SLA。
 
 ### 限制
 该工具不加载检查点、不转换模型、不量化激活、不支持非对称零点或 GPTQ/AWQ、不测量 GPU kernel，也不评估任务准确率。元素保护不是峰值 RSS 或运行时保证，BLAS/平台差异可能影响最终位。
