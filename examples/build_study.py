@@ -8,11 +8,7 @@ from roundofflab.demo import make_demo
 from roundofflab.io import npy_bytes, write_artifacts
 
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out',type=Path,required=True)
-    parser.add_argument('--force',action='store_true')
-    args=parser.parse_args()
+def build_payloads():
     w,discovery=make_demo(scenario='quiet-outlier')
     _,validation=make_demo(scenario='active-outlier')
     candidates={'absmax-export':quantize(w,Config()).weights,
@@ -30,6 +26,15 @@ def main():
               'report.json':(json.dumps(result,indent=2,allow_nan=False)+'\n').encode('utf-8'),
               'index.html':render_report(result).encode('utf-8')}
     payloads.update({name+'.npy':npy_bytes(value) for name,value in candidates.items()})
+    return payloads,result
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--force',action='store_true')
+    args=parser.parse_args()
+    payloads,result=build_payloads()
     write_artifacts(args.out,payloads,force=args.force)
     print(f"Study: {args.out / 'index.html'}")
     print(json.dumps(result['selection']))

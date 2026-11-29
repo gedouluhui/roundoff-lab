@@ -29,6 +29,66 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(r['selection']['metric'],'propagated_mse')
         json.dumps(r,allow_nan=False)
 
+    def test_bootstrap_intervals_are_deterministic_and_explicit(self):
+        w,d,v,c=fixture()
+        first=study(w,d,v,candidates=c,bootstrap_samples=128)
+        second=study(w,d,v,candidates=c,bootstrap_samples=128,batch_rows=1)
+        evidence=first['confidence_intervals']
+        self.assertEqual(evidence['method'],'row_percentile_bootstrap')
+        self.assertEqual(evidence['seed'],1729)
+        self.assertEqual(evidence['bootstrap_samples'],128)
+        self.assertEqual(evidence['confidence_level'],.95)
+        self.assertEqual(evidence['minimum_samples'],2)
+        self.assertEqual(evidence['resampling_unit'],'input_row')
+        self.assertFalse(evidence['used_for_selection'])
+        self.assertEqual(evidence,second['confidence_intervals'])
+        for cohort in ('discovery','validation'):
+            view=evidence['cohorts'][cohort]
+            self.assertEqual(view['sample_count'],2)
+            self.assertEqual(view['status'],'ok')
+            for candidate in c:
+                intervals=view['configurations']['external:'+candidate]
+                for metric in ('output_mse','propagated_mse'):
+                    self.assertLessEqual(0,intervals[metric]['lower'])
+                    self.assertLessEqual(intervals[metric]['lower'],intervals[metric]['upper'])
+
+    def test_bootstrap_insufficient_samples_are_explicit_not_fabricated(self):
+        w=np.zeros((1,1));inputs=np.array([[1.]])
+        result=study(w,inputs,inputs,candidates={'a':np.ones((1,1))},bootstrap_samples=16)
+        for cohort in ('discovery','validation'):
+            view=result['confidence_intervals']['cohorts'][cohort]
+            self.assertEqual(view['sample_count'],1)
+            self.assertEqual(view['status'],'insufficient_samples')
+            self.assertEqual(view['configurations']['external:a'],
+                             {'output_mse':None,'propagated_mse':None})
+        self.assertTrue(any('at least two samples' in warning for warning in result['warnings']))
+
+    def test_bootstrap_never_changes_frozen_candidate_selection(self):
+        w,d,v,c=fixture()
+        few=study(w,d,v,candidates=c,bootstrap_samples=7)
+        many=study(w,d,v,candidates=c,bootstrap_samples=1000)
+        self.assertEqual(few['selection'],many['selection'])
+        changed_validation=study(w,d,v*9,candidates=c,bootstrap_samples=1000)
+        for key in ('method','candidate_id','metric'):
+            self.assertEqual(changed_validation['selection'][key],few['selection'][key])
+        self.assertFalse(many['confidence_intervals']['used_for_selection'])
+
+    def test_partial_numeric_row_overlap_is_counted_and_warned(self):
+        w=np.zeros((1,2))
+        discovery=np.array([[0.,1.],[1.,0.],[2.,3.]])
+        validation=np.array([[1.,0.],[9.,9.],[2.,3.]])
+        result=study(w,discovery,validation,candidates={'a':np.ones((1,2))},bootstrap_samples=8)
+        overlap=result['cohort_checks']['exact_row_overlap']
+        self.assertEqual(overlap['method'],'float64_numeric_row_sha256_multiset')
+        self.assertEqual(overlap['shared_row_occurrences'],2)
+        self.assertEqual(overlap['discovery_sample_count'],3)
+        self.assertEqual(overlap['validation_sample_count'],3)
+        self.assertAlmostEqual(overlap['discovery_fraction'],2/3)
+        self.assertAlmostEqual(overlap['validation_fraction'],2/3)
+        self.assertEqual(overlap['status'],'partial_overlap')
+        self.assertTrue(any('Partial cohort overlap' in warning for warning in result['warnings']))
+        self.assertFalse(result['cohort_checks']['independence_verified'])
+
     def test_external_candidate_is_not_requantized_and_unknown_counts_are_null(self):
         w,d,v,c=fixture()
         with patch.object(study_module, 'quantize',side_effect=AssertionError('external candidate must not be quantized')):
@@ -65,6 +125,8 @@ class StudyTests(unittest.TestCase):
         w,d,v,c=fixture()
         r=study(w,d.astype(np.float32),d.astype(np.float64),candidates=c)
         self.assertTrue(r['cohort_checks']['identical_values'])
+        self.assertEqual(r['cohort_checks']['exact_row_overlap']['shared_row_occurrences'],2)
+        self.assertEqual(r['cohort_checks']['exact_row_overlap']['status'],'identical_cohorts')
         self.assertFalse(r['cohort_checks']['independence_verified'])
         self.assertTrue(any('identical' in m.lower() for m in r['warnings']))
         other=study(w,d,v,candidates=c)
@@ -104,7 +166,8 @@ class StudyTests(unittest.TestCase):
                          {'a':np.full_like(w,np.nan)},{str(i):w for i in range(25)}):
             with self.assertRaises(ValueError):study(w,d,v,candidates=external)
         for kw in ({'configs':[]},{'configs':[Config(),Config()]},{'batch_rows':True},
-                   {'selection_metric':'accuracy'},{'max_elements':True}):
+                   {'selection_metric':'accuracy'},{'max_elements':True},
+                   {'bootstrap_samples':True},{'bootstrap_samples':0},{'bootstrap_samples':10001}):
             with self.assertRaises(ValueError):study(w,d,v,**kw)
         with self.assertRaises(ValueError):study(w,d,np.ones((2,3)),candidates=c)
 

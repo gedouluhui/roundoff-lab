@@ -79,6 +79,7 @@ let report = isStudy ? bundle.cohorts.discovery : bundle;
 let configs = report.configurations;
 const $ = id => document.getElementById(id);
 const num = v => v === null ? 'undefined' : v === 0 ? '0' : Math.abs(v) < .001 || Math.abs(v) >= 1e5 ? v.toExponential(3) : Number(v.toPrecision(5)).toString();
+const ciText = v => v == null ? 'unavailable' : `[${num(v.lower)}, ${num(v.upper)}]`;
 const el = (tag, text, cls) => { const n=document.createElement(tag); if(text!==undefined)n.textContent=text; if(cls)n.className=cls; return n; };
 const colors=['#246889','#b74b22','#476b45','#775b9a','#996021','#426e79'];
 let selected=isStudy?bundle.selection.candidate_id:configs[0].id;
@@ -122,6 +123,11 @@ function inspect(){
  const shapes=report.shapes;$('shape-label').textContent=`W ${shapes.weights[0]} × ${shapes.weights[1]} · X ${shapes.inputs[0]} × ${shapes.inputs[1]}`;
  if(isStudy){
   $('propagated-mse').textContent=num(m.propagated_mse);
+  const uncertainty=bundle.confidence_intervals;
+  const cohortEvidence=uncertainty?uncertainty.cohorts[$('cohort-select').value]:null;
+  const intervals=cohortEvidence?cohortEvidence.configurations[c.id]:null;
+  $('output-ci').textContent=`Observed output MSE 95% bootstrap CI: ${ciText(intervals?intervals.output_mse:null)}`;
+  $('propagated-ci').textContent=`Propagated MSE 95% bootstrap CI: ${ciText(intervals?intervals.propagated_mse:null)}`;
   $('rounding-mask').textContent=c.rounding_mask_detected?'Forward rounding masks a nonzero propagated error. Observed MSE is zero; do not read it as zero weight-error effect.':'Both measurements are reported separately. No zero-observed/nonzero-propagated masking detected for this candidate on this cohort.';
   $('candidate-origin').textContent=`Origin: ${c.origin==='external_dequantized'?'External, user-declared; scale and clipping counts unknown':'RoundoffLab simulation'}. Candidate SHA256: ${c.candidate_sha256}`;
   $('worst-samples').replaceChildren();

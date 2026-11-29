@@ -33,6 +33,14 @@ class StudyCliTests(unittest.TestCase):
         self.assertIn('External', (self.root/'result/report.html').read_text(encoding='utf-8'))
         self.assertNotIn(str(self.root),json.dumps(report))
 
+    def test_bootstrap_sample_count_is_recorded(self):
+        r=self.run_cli('--bootstrap-samples','17')
+        self.assertEqual(r.returncode,0,r.stderr)
+        report=json.loads((self.root/'result/report.json').read_text())
+        self.assertEqual(report['confidence_intervals']['bootstrap_samples'],17)
+        self.assertEqual(report['confidence_intervals']['seed'],1729)
+        self.assertIn('17 row resamples',(self.root/'result/report.html').read_text(encoding='utf-8'))
+
     def test_selected_id_is_honored(self):
         r=self.run_cli('--selected','external:b','--selection-metric','output_mse')
         self.assertEqual(r.returncode,0,r.stderr)

@@ -1,40 +1,45 @@
-"""Generate the public, synthetic-only demo and an evidence-based SVG preview."""
+"""Generate the public schema-2 synthetic study and an evidence-based SVG preview."""
 from __future__ import annotations
 import argparse
 from html import escape
-import json
 from pathlib import Path
 
-from roundofflab import analyze, render_report
-from roundofflab.demo import make_demo
 from roundofflab.io import write_artifacts
+try:
+    from .build_study import build_payloads
+except ImportError:
+    from build_study import build_payloads
 
 
-def preview(quiet: dict, active: dict) -> str:
+def preview(study: dict) -> str:
     parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="610" viewBox="0 0 1200 610" role="img" aria-labelledby="title desc">',
-             '<title id="title">RoundoffLab: the same weights, two input conditions</title>',
-             '<desc id="desc">Measured output errors for two quantization policies on synthetic inputs. See the adjacent report for full data.</desc>',
+             '<title id="title">RoundoffLab: choose on discovery, inspect on validation</title>',
+             '<desc id="desc">Synthetic propagated errors and 95 percent row-bootstrap confidence intervals for two export fixtures. See the adjacent schema-2 report for full evidence.</desc>',
              '<rect width="1200" height="610" rx="16" fill="#edf3f8"/>',
              '<style>text{font-family:Segoe UI,Arial,sans-serif}.mono{font-family:Consolas,monospace}</style>']
     def text(x, y, value, size=16, color='#182e49', cls=''):
         parts.append(f'<text x="{x}" y="{y}" font-size="{size}" fill="{color}" class="{cls}">{escape(str(value))}</text>')
     text(40, 52, 'RoundoffLab', 26)
-    text(40, 105, 'The same weights. A different answer.', 35)
-    text(40, 142, 'Weight-only fake quantization • synthetic example • float64 linear-layer reference', 16, '#52657a')
-    for left, report, heading in ((40, quiet, 'Outlier direction quiet'), (625, active, 'Outlier direction active')):
+    text(40, 105, 'Choose on discovery. Inspect on validation.', 35)
+    text(40, 142, 'Synthetic export fixtures • fixed selection • float64 linear-layer evidence', 16, '#52657a')
+    for left, cohort, heading in ((40, 'discovery', 'Discovery'), (625, 'validation', 'Validation')):
         parts.append(f'<rect x="{left}" y="180" width="535" height="320" rx="10" fill="white" stroke="#d6e0e8"/>')
         text(left + 24, 218, heading, 23)
-        text(left + 24, 250, 'Policy                          Weight MSE     Output MSE', 13, '#52657a', 'mono')
-        for y, name, label, color in ((304, 'int4-channel', 'Absmax', '#246889'),
-                                     (397, 'int4-channel-p95', 'Clip p95', '#b74b22')):
-            config = next(c for c in report['configurations'] if c['id'] == name)
-            text(left + 24, y, label + ' / 4-bit', 19, color)
-            text(left + 280, y, format(config['metrics']['weight_mse'], '.4g'), 19, '#182e49', 'mono')
-            text(left + 416, y, format(config['metrics']['output_mse'], '.4g'), 19, '#182e49', 'mono')
-            text(left + 24, y + 27, 'Per-output-channel symmetric quantization', 13, '#52657a')
-        text(left + 24, 470, 'Both columns are errors, not task accuracy.', 13, '#52657a')
-    text(40, 550, 'Matrices in. Inspectable offline evidence out.', 23)
-    text(40, 583, 'No GPU · No model conversion · No uploads · No speed or accuracy claims', 14, '#52657a')
+        text(left + 24, 250, 'Export fixture        Propagated MSE    95% bootstrap CI', 13, '#52657a', 'mono')
+        configurations = {c['id']: c for c in study['cohorts'][cohort]['configurations']}
+        intervals = study['confidence_intervals']['cohorts'][cohort]['configurations']
+        for y, candidate_id, label, color in ((304, 'external:absmax-export', 'Absmax export', '#246889'),
+                                              (397, 'external:p95-export', 'Clip p95 export', '#b74b22')):
+            metrics = configurations[candidate_id]['metrics']
+            interval = intervals[candidate_id]['propagated_mse']
+            ci = f'[{interval["lower"]:.4g}, {interval["upper"]:.4g}]'
+            text(left + 24, y, label, 19, color)
+            text(left + 265, y, format(metrics['propagated_mse'], '.4g'), 19, '#182e49', 'mono')
+            text(left + 390, y, ci, 17, '#182e49', 'mono')
+            text(left + 24, y + 27, 'RoundoffLab-generated; not a third-party result', 13, '#52657a')
+        text(left + 24, 470, 'Intervals describe sampling uncertainty, not significance.', 13, '#52657a')
+    text(40, 550, f'Fixed candidate: {study["selection"]["candidate_id"]}', 23)
+    text(40, 583, 'Seed 1729 · 1,000 row resamples · no GPU · no model conversion · no accuracy claims', 14, '#52657a')
     parts.append('</svg>')
     return ''.join(parts)
 
@@ -44,22 +49,11 @@ def main():
     parser.add_argument('--out', type=Path, default=Path(__file__).resolve().parents[1] / 'docs')
     parser.add_argument('--force', action='store_true')
     args = parser.parse_args()
-    reports = {}
-    for scenario in ('quiet-outlier', 'active-outlier'):
-        reports[scenario] = analyze(*make_demo(scenario=scenario),
-            title='When the outlier goes quiet' if scenario == 'quiet-outlier' else 'When the outlier wakes up',
-            sample_label=f'synthetic / {scenario} (seed 7)')
-    navigation = '<nav aria-label="Synthetic scenarios" style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:28px;font-size:14px"><a href="index.html">Outlier quiet</a><a href="active.html">Outlier active</a><span>Same weights, different inputs. Synthetic examples.</span></nav>'
-    payloads = {}
-    for name, stem in (('quiet-outlier', 'quiet'), ('active-outlier', 'active')):
-        report = reports[name]
-        page = 'index.html' if stem == 'quiet' else 'active.html'
-        payloads[page] = render_report(report).replace('<main>', '<main>' + navigation, 1).encode('utf-8')
-        payloads[stem + '.json'] = (json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + '\n').encode('utf-8')
-    payloads['preview.svg'] = preview(reports['quiet-outlier'], reports['active-outlier']).encode('utf-8')
-    payloads['.nojekyll'] = b''
+    study_payloads,study=build_payloads()
+    payloads={'index.html':study_payloads['index.html'],'report.json':study_payloads['report.json'],
+              'preview.svg':preview(study).encode('utf-8'),'.nojekyll':b''}
     write_artifacts(args.out, payloads, force=args.force)
-    print(f'Generated synthetic demo in {args.out}')
+    print(f'Generated schema-2 synthetic demo in {args.out}')
 
 
 if __name__ == '__main__':

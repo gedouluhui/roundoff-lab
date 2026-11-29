@@ -10,6 +10,7 @@ from .analysis import analyze
 from .demo import make_demo
 from .io import load_candidates, load_configs, load_npy, npy_bytes, write_artifacts
 from .study import study
+from .study_metrics import DEFAULT_BOOTSTRAP_SAMPLES
 from .report import render_report
 
 
@@ -32,6 +33,8 @@ def main(argv=None) -> int:
     compare.add_argument("--selected", help="optional previously chosen ID, e.g. external:my-export")
     compare.add_argument("--selection-metric", choices=("propagated_mse", "output_mse"), default="propagated_mse")
     compare.add_argument("--batch-rows", type=int, default=256)
+    compare.add_argument("--bootstrap-samples", type=int, default=DEFAULT_BOOTSTRAP_SAMPLES,
+                         help="row-bootstrap resamples per candidate and cohort (1-10000)")
     for command in (demo, run, compare):
         command.add_argument("--out", type=Path, required=True, help="output directory (local files only)")
         command.add_argument("--configs", type=Path, help="explicit JSON array of quantization policies")
@@ -50,7 +53,7 @@ def main(argv=None) -> int:
             report = study(load_npy(args.weights), load_npy(args.discovery), load_npy(args.validation),
                 candidates=candidates, configs=configs, selected=args.selected, selection_metric=args.selection_metric,
                 batch_rows=args.batch_rows, max_elements=args.max_elements, max_output_elements=args.max_output_elements,
-                title=args.title or "Candidate validation study")
+                title=args.title or "Candidate validation study", bootstrap_samples=args.bootstrap_samples)
         elif args.command == "demo":
             w, x = make_demo(args.seed, args.scenario)
             sample = f"synthetic / {args.scenario} (seed {args.seed})"

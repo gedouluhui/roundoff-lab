@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0a3 — 2026-11-30
+
+- Regenerate the public demo with the schema-2 study renderer and add deterministic 95% row-bootstrap intervals plus exact partial cohort-overlap diagnostics without changing frozen selection.
+
 ## Unreleased
 
 ## 0.2.0a2 — 2026-11-28
