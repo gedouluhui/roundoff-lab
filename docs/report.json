@@ -24,7 +24,7 @@
       "provenance": {
         "weight_sha256": "d02af93848e1e347a889d72d2a07dadc473d883f4b758a06e494b11ae1dcf0ef",
         "input_sha256": "8dc2422cc40e2fcf84f50706060020f5ba6cc04ee7be2b4d74164b18f3f865c4",
-        "numpy_version": "2.5.5",
+        "numpy_version": "2.4.6",
         "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
         "cohort": "discovery",
         "batch_rows": 256
@@ -2556,7 +2556,7 @@
       "provenance": {
         "weight_sha256": "d02af93848e1e347a889d72d2a07dadc473d883f4b758a06e494b11ae1dcf0ef",
         "input_sha256": "7fc434462f6f9762a4ca13227d2b8cac11cf8cf764b354654ad13c2e5cb1cdf3",
-        "numpy_version": "2.5.5",
+        "numpy_version": "2.4.6",
         "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
         "cohort": "validation",
         "batch_rows": 256
