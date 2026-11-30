@@ -28,6 +28,26 @@ def _matrix_shape(array, name):
         raise ValueError(f"{name} must be a nonempty 2D float32/64 matrix")
 
 
+def _json_provenance(value):
+    if not isinstance(value, Mapping):
+        raise ValueError("provenance must be a JSON-compatible object")
+
+    def copy(item):
+        if isinstance(item, Mapping):
+            if any(not isinstance(key, str) for key in item):
+                raise ValueError("provenance object keys must be strings")
+            return {key: copy(child) for key, child in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [copy(child) for child in item]
+        if item is None or isinstance(item, (str, bool, int)):
+            return item
+        if isinstance(item, (float, np.floating)) and np.isfinite(item):
+            return float(item)
+        raise ValueError("provenance must contain only finite JSON values")
+
+    return copy(value)
+
+
 def _numeric_row_counts(inputs, batch_rows):
     """Count exact numeric rows after dtype-independent float64 canonicalization."""
     counts = Counter()
@@ -54,11 +74,12 @@ def _overlap_check(discovery, validation, batch_rows):
 def study(weights, discovery, validation, *, candidates=None, configs=None, selected=None,
           selection_metric="propagated_mse", batch_rows=256, max_elements=4_000_000,
           max_output_elements=4_000_000, title="Candidate validation study",
-          bootstrap_samples=DEFAULT_BOOTSTRAP_SAMPLES) -> dict:
+          bootstrap_samples=DEFAULT_BOOTSTRAP_SAMPLES, provenance=None) -> dict:
     """Freeze each candidate, select on discovery only, and report validation.
 
     candidates maps names to ALREADY-dequantized matrices; nothing is inferred
     about the exporter. configs are generated once per study from base weights.
+    Optional provenance is copied as JSON-compatible study_provenance evidence.
     """
     if candidates is None:
         candidates = {}
@@ -66,6 +87,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
         raise ValueError("candidates must map names to dequantized arrays")
     if not isinstance(title, str) or len(title) > 500:
         raise ValueError("title must be a string of at most 500 characters")
+    provenance = None if provenance is None else _json_provenance(provenance)
     if selection_metric not in ("propagated_mse", "output_mse"):
         raise ValueError("selection_metric must be propagated_mse or output_mse")
     if type(batch_rows) is not int or not 1 <= batch_rows <= 4096:
@@ -188,6 +210,8 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                                "exact_row_overlap": overlap},
               "confidence_intervals": confidence,
               "warnings": warnings}
+    if provenance is not None:
+        result['study_provenance'] = provenance
     try:
         json.dumps(result, allow_nan=False)
     except ValueError as exc:

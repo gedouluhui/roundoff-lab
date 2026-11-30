@@ -160,6 +160,19 @@ class StudyTests(unittest.TestCase):
         self.assertIn('float64',policy)
         self.assertIsNone(r['cohorts']['discovery']['configurations'][0]['quantization_policy'])
 
+    def test_optional_json_provenance_is_recorded_without_affecting_selection(self):
+        w,d,v,c=fixture()
+        baseline=study(w,d,v,candidates=c)
+        metadata={'model':{'name':'tiny-local','seed':1729},'quantizer':{'name':'quanto','version':'0.2.7'}}
+        result=study(w,d,v,candidates=c,provenance=metadata)
+        self.assertEqual(result['study_provenance'],metadata)
+        self.assertEqual(result['selection'],baseline['selection'])
+        metadata['model']['name']='changed'
+        self.assertEqual(result['study_provenance']['model']['name'],'tiny-local')
+        for invalid in ('not-an-object', {'value':float('nan')}, {1:'non-string-key'}):
+            with self.subTest(provenance=invalid), self.assertRaises(ValueError):
+                study(w,d,v,candidates=c,provenance=invalid)
+
     def test_bad_candidates_configs_and_data(self):
         w,d,v,c=fixture()
         for external in ({'bad/name':w},{'a':np.ones((3,2))},{'a':w.astype(int)},

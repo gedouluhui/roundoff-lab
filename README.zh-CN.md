@@ -6,9 +6,9 @@
 
 只需要 CPU 和 NumPy，不需要 GPU、模型下载、API 密钥、服务器或模型格式转换。它是单层诊断工具，不是部署量化器，不宣称加速、节约真实显存或改善模型准确率。
 
-## 本分支新增：0.2.0a2 候选验证工作流
+## 本分支新增：0.2 alpha 候选验证与真实量化器工作流
 
-0.2.0a2新增冻结候选验证；顶部在线演示现已使用schema-2研究报告渲染器，可在当前源码中本地复现。旧`analyze`／`demo`命令和schema-1数据继续兼容。
+0.2.0a3新增冻结候选验证；顶部在线演示现已使用schema-2研究报告渲染器，可在当前源码中本地复现。旧`analyze`／`demo`命令和schema-1数据继续兼容。
 
 新增`study`直接接受外部工具**已经反量化**的浮点权重文件，不二次量化，不从名称猜测GPTQ/AWQ身份、位数、尺度数或裁剪数量。W与候选必须采用同一个`[输出通道,输入通道]`坐标顺序；同形状不证明语义对齐。
 
@@ -34,6 +34,20 @@ python -m roundofflab study --weights weights.npy --discovery discovery.npy --va
 新工作流按固定逐行矩阵向量运算和固定顺序累积，`--batch-rows`只改变临时输出批量，不改变归约路径；这是以吞吐换取批次选型稳定性的参考实现，不宣称更快。最坏样本给出零基行／通道坐标，不嵌入原始激活。
 
 若已经安装PyTorch，运行`python examples/pytorch_export.py --out torch-example`可验证真实`dequantize()`导出，并对照故意漏掉zero point的错误。样本仍为合成数据，不是预训练模型跑分。PyTorch不是运行依赖，不会自动安装。完整契约见[候选验证说明](docs/VALIDATION_STUDY.md)。
+
+### 真实第三方仅权重量化器研究
+
+可选示例[`quantizer_study.py`](examples/quantizer_study.py)不再使用RoundoffLab伪造的候选，而是用固定版本**Optimum Quanto 0.2.7**，对一个本地随机初始化的微型PyTorch模型中唯一的选定层`nn.Linear(8, 4)`（`projection`）做真实qint8仅权重量化。示例不下载模型或检查点、不训练、不使用数据集，也不评估任务。
+
+```sh
+python -m pip install -r examples/requirements-quanto.txt
+python -m pip install .
+python examples/quantizer_study.py --out quanto-study
+```
+
+前8个生成样本作为校准／discovery批次，后8个为互不重叠的留出／validation批次，绝不交给量化器。校准前向在Quanto的`Calibration`上下文中执行；但qint8仅权重量化的尺度来自权重，未启用量化激活。脚本导出原始权重与**Quanto真实反量化权重**，再将后者作为唯一外部候选调用`study()`。偏置和其他层不属于该单层矩阵测量。
+
+`report.json`与`index.html`保存比较结果；`study.json`记录模型／状态标识、选定层名称／类型／形状、包与框架版本、参考／候选／队列SHA-256指纹、源行索引以及“仅一个Linear被量化”的检查。仓库中的[脱敏报告](docs/quantizer-study/report.json)、[来源记录](docs/quantizer-study/study.json)和[离线HTML](docs/quantizer-study/index.html)不含原始张量或本机路径。结果只描述这个微型模型的矩阵贡献，**不宣称任务准确率、困惑度、部署速度或预训练模型质量**。缺少Torch／Quanto时可选测试显式跳过；CI使用固定CPU依赖单独运行。
 
 ## 安装与演示
 
@@ -77,7 +91,7 @@ python -m roundofflab analyze --weights weights.npy --inputs inputs.npy --out re
 python -m unittest discover -s tests -v
 ```
 
-测试包含手算舍入、独立标量参考、尾组、零阈值、各向同性输入对照、真实 CLI 往返、覆盖保护与脚本注入字符串。跨平台状态请看真实 CI 回执；测试通过不等于任意模型正确性或真实用户效果已经验证。
+测试包含手算舍入、独立标量参考、尾组、零阈值、各向同性输入对照、真实 CLI 往返、覆盖保护与脚本注入字符串。示例在同一环境中重复生成必须**逐字节相同**；仓库中的跨版本产物改用`scripts/artifact_compat.py`做语义比较：对象键及顺序、长度、标量类型、标签和HTML非数字字节必须完全一致，有限浮点数只允许`rtol=1e-12`、`atol=1e-15`以内的末位差异，并且只规范化真实的`numpy_version`来源字段。单ULP回归测试防止比较器退化为原始字节比较。命名变异只在临时源码副本中运行。可选JavaScript算术回归需要Node.js，否则明确跳过。真实量化器集成需要额外固定依赖，在纯NumPy测试环境中跳过。这些测试只证明所列用例，不证明任意模型正确性。CI覆盖Linux和Windows，并对`v*`标签运行；请查看真实回执，不要假定所有平台已通过。
 
 欢迎提交能公开的小矩阵反例、清晰的错误提示改进及带独立参考的新策略。请勿在 Issue 上传私有权重、敏感输入或密钥。项目使用 MIT 许可证，开发过程有 AI 辅助。
 
@@ -104,7 +118,7 @@ python -m roundofflab analyze --weights missing.npy --inputs missing.npy --out i
 预期：缺失矩阵被拒绝，退出码 2，且不发布报告。
 
 ### 证据与覆盖边界
-证据包括手算平局、独立标量量化 oracle、零/尾组、独立输出算术、各向同性排序对照、真实 CLI 往返、覆盖保护和惰性注入字符串，以及命名变异。测量是单层 float64 诊断，不是部署 kernel 或模型准确率结果。
+证据包括手算平局、独立标量量化 oracle、零/尾组、独立输出算术、各向同性排序对照、真实 CLI 往返、覆盖保护和惰性注入字符串、命名变异、同环境字节确定性、带末位回归的严格跨版本语义产物比较，以及可选真实固定版本Quanto导出。测量是单层 float64 诊断，不是部署 kernel 或模型准确率结果。
 
 ### 支持状态
 版本 0.2.0a3 是 alpha，支持 Python 3.10+ 和 NumPy。文档使用 GitHub Release 资产；这不是 PyPI 安装说明。维护为尽力而为，不提供 SLA。
