@@ -1,6 +1,10 @@
 """Row-batched error measurements; no whole-cohort output arrays are retained."""
 from __future__ import annotations
+
+from typing import Any
+
 import numpy as np
+
 from .analysis import _rms
 from .quantize import validate_matrix
 
@@ -133,7 +137,7 @@ def evaluate(weights: np.ndarray, candidate: np.ndarray, inputs: np.ndarray, *,
     ref_stats, observed_stats, propagation_stats = (_Squares(nout) for _ in range(3))
     observed_peaks, observed_normalized = [], []
     propagated_peaks, propagated_normalized = [], []
-    worst = []
+    worst: list[dict[str, Any]] = []
     max_observed = max_propagated = 0.0
     try:
         with np.errstate(over="raise", invalid="raise", divide="raise"):

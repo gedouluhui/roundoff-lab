@@ -1,17 +1,18 @@
 """Command-line entry point for local matrix diagnostics."""
 from __future__ import annotations
+
 import argparse
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from . import __version__
 from .analysis import analyze
 from .demo import make_demo
 from .io import load_candidates, load_configs, load_npy, npy_bytes, write_artifacts
+from .report import render_report
 from .study import study
 from .study_metrics import DEFAULT_BOOTSTRAP_SAMPLES
-from .report import render_report
 
 
 def main(argv=None) -> int:

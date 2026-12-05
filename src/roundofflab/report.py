@@ -1,7 +1,9 @@
 """Self-contained, offline, keyboard-accessible evidence report."""
 from __future__ import annotations
+
 import html
 import json
+
 from . import study_view
 
 

@@ -1,5 +1,6 @@
 """Synthetic, reproducible inputs; no pretrained models or private data."""
 from __future__ import annotations
+
 import numpy as np
 
 

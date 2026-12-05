@@ -14,3 +14,9 @@ docs/study/candidates.json
 *.npy
 *.npz
 !examples/*.npy
+
+# Local verification virtualenvs
+.venv*/
+
+# Internal planning notes
+.superpowers/

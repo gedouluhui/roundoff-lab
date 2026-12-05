@@ -1,9 +1,11 @@
 import json
 import re
 import unittest
+
 import numpy as np
-from roundofflab.study import study
+
 from roundofflab.report import render_report
+from roundofflab.study import study
 
 
 class StudyReportTests(unittest.TestCase):

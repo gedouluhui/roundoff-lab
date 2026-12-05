@@ -1,10 +1,12 @@
 """Generate the public schema-2 synthetic study and an evidence-based SVG preview."""
 from __future__ import annotations
+
 import argparse
 from html import escape
 from pathlib import Path
 
 from roundofflab.io import write_artifacts
+
 try:
     from .build_study import build_payloads
 except ImportError:

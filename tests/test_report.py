@@ -3,6 +3,7 @@ import re
 import shutil
 import subprocess
 import unittest
+
 from roundofflab.analysis import analyze
 from roundofflab.demo import make_demo
 from roundofflab.report import render_report

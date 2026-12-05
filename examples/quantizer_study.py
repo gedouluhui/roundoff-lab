@@ -6,12 +6,12 @@ downloaded, trained or evaluated on a task. The report contains no raw tensors.
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
-from importlib.metadata import version as distribution_version
 import json
 import os
-from pathlib import Path
 import platform
+from hashlib import sha256
+from importlib.metadata import version as distribution_version
+from pathlib import Path
 
 import numpy as np
 
@@ -70,11 +70,11 @@ def build_payloads(*, bootstrap_samples=1000):
     # imports torch or Quanto. Offline flags also prevent accidental Hub access.
     os.environ.setdefault('HF_HUB_OFFLINE', '1')
     os.environ.setdefault('TRANSFORMERS_OFFLINE', '1')
-    import torch
-    from torch import nn
     import optimum.quanto as quanto
+    import torch
     from optimum.quanto import Calibration, freeze, qint8, quantize
     from optimum.quanto.nn import QModuleMixin
+    from torch import nn
 
     installed_quanto = distribution_version('optimum-quanto')
     if installed_quanto != QUANTO_VERSION or quanto.__version__ != QUANTO_VERSION:

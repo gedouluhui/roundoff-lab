@@ -1,7 +1,7 @@
 import ast
-from pathlib import Path
 import re
 import unittest
+from pathlib import Path
 
 
 class WorkflowTests(unittest.TestCase):

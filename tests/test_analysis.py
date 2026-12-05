@@ -1,6 +1,8 @@
 import json
 import unittest
+
 import numpy as np
+
 from roundofflab.analysis import analyze
 from roundofflab.demo import make_demo
 from roundofflab.quantize import Config, quantize

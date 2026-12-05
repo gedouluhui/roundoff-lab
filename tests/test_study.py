@@ -1,12 +1,14 @@
 import json
 import unittest
-from unittest.mock import patch
 from importlib import import_module
+from unittest.mock import patch
+
+import numpy as np
+
+from roundofflab.quantize import Config
+from roundofflab.study import study
 
 study_module = import_module('roundofflab.study')
-import numpy as np
-from roundofflab.study import study
-from roundofflab.quantize import Config
 
 
 def fixture():
@@ -136,7 +138,7 @@ class StudyTests(unittest.TestCase):
     def test_input_immutability_and_budget_before_quantization(self):
         w,d,v,c=fixture();old=[a.copy() for a in [w,d,v,*c.values()]]
         study(w,d,v,candidates=c)
-        for actual,previous in zip([w,d,v,*c.values()],old):np.testing.assert_array_equal(actual,previous)
+        for actual,previous in zip([w,d,v,*c.values()],old, strict=False):np.testing.assert_array_equal(actual,previous)
         with patch.object(study_module, 'quantize',side_effect=AssertionError('budget must run first')):
             with self.assertRaisesRegex(ValueError,'element'):
                 study(w,d,v,candidates=c,configs=[Config()],max_elements=1)

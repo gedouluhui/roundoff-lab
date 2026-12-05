@@ -6,12 +6,12 @@ all keys, sequence lengths, scalar types, labels and other bytes must match.
 """
 from __future__ import annotations
 
-from html.parser import HTMLParser
 import io
 import json
 import math
-from pathlib import Path
 import re
+from html.parser import HTMLParser
+from pathlib import Path
 
 import numpy as np
 
@@ -74,7 +74,7 @@ def _compare_value(expected, actual, path: str) -> None:
             _compare_value(expected[key], actual[key], f'{path}.{key}')
     elif isinstance(expected, list):
         _assert(len(expected) == len(actual), f'{path}: array length differs')
-        for index, (left, right) in enumerate(zip(expected, actual)):
+        for index, (left, right) in enumerate(zip(expected, actual, strict=False)):
             _compare_value(left, right, f'{path}[{index}]')
     elif numeric:
         expected, actual = float(expected), float(actual)
@@ -159,7 +159,7 @@ def _compare_html_fragment(expected: bytes, actual: bytes, path: str) -> None:
     right.feed(actual.decode('utf-8'))
     left.close(); right.close()
     _assert(len(left.tokens) == len(right.tokens), f'{path}: HTML token structure differs')
-    for index, ((kind_a, a), (kind_b, b)) in enumerate(zip(left.tokens, right.tokens)):
+    for index, ((kind_a, a), (kind_b, b)) in enumerate(zip(left.tokens, right.tokens, strict=False)):
         token_path = f'{path}.token[{index}]'
         _assert(kind_a == kind_b, f'{token_path}: HTML token kind differs')
         if kind_a == 'bytes':

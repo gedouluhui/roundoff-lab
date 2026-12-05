@@ -1,18 +1,26 @@
 """Discovery-frozen selection with separately reported validation evidence."""
 from __future__ import annotations
+
+import json
+import re
 from collections import Counter
 from collections.abc import Mapping
 from hashlib import sha256
 from itertools import combinations
-import json
-import re
+from typing import Any
 
 import numpy as np
+
 from .analysis import POLICY, _heatmap, _mse, fingerprint
 from .quantize import Config, default_configs, quantize, validate_matrix
-from .study_metrics import (BOOTSTRAP_CONFIDENCE_LEVEL, BOOTSTRAP_SEED,
-                            DEFAULT_BOOTSTRAP_SAMPLES, MAX_BOOTSTRAP_SAMPLES,
-                            MIN_BOOTSTRAP_SAMPLES, evaluate)
+from .study_metrics import (
+    BOOTSTRAP_CONFIDENCE_LEVEL,
+    BOOTSTRAP_SEED,
+    DEFAULT_BOOTSTRAP_SAMPLES,
+    MAX_BOOTSTRAP_SAMPLES,
+    MIN_BOOTSTRAP_SAMPLES,
+    evaluate,
+)
 
 WARNINGS = [
     "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
@@ -50,7 +58,7 @@ def _json_provenance(value):
 
 def _numeric_row_counts(inputs, batch_rows):
     """Count exact numeric rows after dtype-independent float64 canonicalization."""
-    counts = Counter()
+    counts: Counter[bytes] = Counter()
     for start in range(0, len(inputs), batch_rows):
         rows = np.array(inputs[start:start + batch_rows], dtype=np.float64, order='C', copy=True)
         rows[rows == 0] = 0.0  # Numeric equality does not distinguish signed zero.
@@ -130,7 +138,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
         raise ValueError("selected must be a known candidate ID")
     w = np.asarray(weights, dtype=np.float64)
     base_hash = fingerprint(weights)
-    cohorts = {}
+    cohorts: dict[str, dict[str, Any]] = {}
     for name, inputs in (("discovery", discovery), ("validation", validation)):
         cohorts[name] = {"schema_version": 1, "title": title, "sample_label": f"user-declared {name}",
                          "shapes": {"weights": list(w.shape), "inputs": list(inputs.shape),
@@ -139,7 +147,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                                         "numpy_version": np.__version__, "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
                                         "cohort": name, "batch_rows": batch_rows},
                          "configurations": [], "ranking_reversals": [], "warnings": list(WARNINGS)}
-    confidence = {"method": "row_percentile_bootstrap", "seed": BOOTSTRAP_SEED,
+    confidence: dict[str, Any] = {"method": "row_percentile_bootstrap", "seed": BOOTSTRAP_SEED,
                   "bootstrap_samples": bootstrap_samples, "confidence_level": BOOTSTRAP_CONFIDENCE_LEVEL,
                   "minimum_samples": MIN_BOOTSTRAP_SAMPLES, "resampling_unit": "input_row",
                   "used_for_selection": False, "cohorts": {}}

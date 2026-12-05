@@ -4,12 +4,13 @@ from __future__ import annotations
 import io
 import json
 import os
-from pathlib import Path
 import shutil
 import tempfile
 import warnings
+from pathlib import Path
 
 import numpy as np
+
 from .quantize import Config
 
 

@@ -1,6 +1,6 @@
 import math
-from fractions import Fraction
 import unittest
+from fractions import Fraction
 
 import numpy as np
 

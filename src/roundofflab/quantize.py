@@ -1,8 +1,9 @@
 """Explicit, symmetric narrow-range, weight-only fake quantization."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from collections.abc import Iterable
+from dataclasses import dataclass
 from numbers import Real
 
 import numpy as np
@@ -82,6 +83,7 @@ def quantize(weights: np.ndarray, config: Config) -> Quantized:
     scales: list[float] = []
     clipped_count = 0
     rows, cols = source.shape
+    units: Iterable[tuple[slice, slice]]
     if config.mode == "tensor":
         units = [(slice(None), slice(None))]
     else:

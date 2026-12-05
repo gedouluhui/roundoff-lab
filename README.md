@@ -8,6 +8,10 @@ Compare weight-only quantization policies on your own matrices, inspect which ou
 
 [![CI](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/tag/gedouluhui/roundoff-lab?label=release&sort=semver)](https://github.com/gedouluhui/roundoff-lab/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/gedouluhui/roundoff-lab/blob/main/pyproject.toml)
+[![License](https://img.shields.io/github/license/gedouluhui/roundoff-lab)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/roundoff-lab/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/roundoff-lab)
 
 ![Measured errors on two synthetic input conditions](docs/preview.svg)
 
