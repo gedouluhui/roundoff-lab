@@ -1,0 +1,103 @@
+{
+  "study_kind": "third_party_weight_only_quantizer",
+  "scope": "single bias-free Linear contribution; no pretrained model, training, dataset or task evaluation",
+  "model": {
+    "kind": "local_tiny_pytorch_feedforward",
+    "seed": 1729,
+    "architecture": [
+      "nn.Linear(8, 8)",
+      "nn.GELU()",
+      "projection: nn.Linear(8, 4)"
+    ],
+    "state_sha256_before_quantization": "a003c2a43341c10135b5db5ebb2fe6cfcd579e6640ac4f6a96174439cb379a9c",
+    "parameter_count": 108
+  },
+  "layer": {
+    "name": "projection",
+    "type": "torch.nn.modules.linear.Linear",
+    "shape": [
+      4,
+      8
+    ],
+    "bias_included_in_study": false,
+    "quantized_linear_count": 1
+  },
+  "quantizer": {
+    "name": "optimum-quanto",
+    "version": "0.2.7",
+    "weight_type": "qint8",
+    "activation_type": null,
+    "include": [
+      "projection"
+    ],
+    "dequantized_export": "optimum-quanto-qint8.npy",
+    "calibration_note": "Discovery forwards run under Quanto Calibration; qint8 weight-only scales are weight-derived and no activation quantizer is enabled."
+  },
+  "versions": {
+    "roundofflab": "0.2.0a3",
+    "torch": "2.6.0+cpu",
+    "numpy": "2.5.4",
+    "python": "3.12.3",
+    "device": "cpu"
+  },
+  "hashes": {
+    "reference_sha256": "cc6a321ae04662436029c517d29ae580150ef70077177e0ef8e545acb6042510",
+    "candidate_sha256": "d6a302afb2773256bdcc8fcb540dcc733774fcadac8fdb92fda842d9d5cf1c7f"
+  },
+  "cohorts": {
+    "discovery": {
+      "role": "calibration",
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "sha256": "3f3e012f908c9de0cae296b0c1ac11780ba102b5b741b58a0414ea44d07f500c",
+      "batch_size": 4,
+      "batch_count": 2,
+      "source_sample_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "used_for_quantizer_calibration": true
+    },
+    "validation": {
+      "role": "holdout",
+      "shape": [
+        8,
+        8
+      ],
+      "dtype": "float32",
+      "sha256": "3774f44a73fb87ccab33eb88d15a21cdd57e869bf308c7a3ffd969bf9b7f5ac8",
+      "batch_size": 4,
+      "batch_count": 2,
+      "source_sample_indices": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "used_for_quantizer_calibration": false
+    }
+  },
+  "cohort_design": {
+    "input_seed": 2718,
+    "disjoint_source_indices": true,
+    "exact_numeric_overlap_checked_by_study": true,
+    "independence_verified": false
+  },
+  "offline": {
+    "network_used": false,
+    "downloads": false
+  }
+}

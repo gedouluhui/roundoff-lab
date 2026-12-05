@@ -1,18 +1,26 @@
 """Discovery-frozen selection with separately reported validation evidence."""
 from __future__ import annotations
+
+import json
+import re
 from collections import Counter
 from collections.abc import Mapping
 from hashlib import sha256
 from itertools import combinations
-import json
-import re
+from typing import Any
 
 import numpy as np
+
 from .analysis import POLICY, _heatmap, _mse, fingerprint
 from .quantize import Config, default_configs, quantize, validate_matrix
-from .study_metrics import (BOOTSTRAP_CONFIDENCE_LEVEL, BOOTSTRAP_SEED,
-                            DEFAULT_BOOTSTRAP_SAMPLES, MAX_BOOTSTRAP_SAMPLES,
-                            MIN_BOOTSTRAP_SAMPLES, evaluate)
+from .study_metrics import (
+    BOOTSTRAP_CONFIDENCE_LEVEL,
+    BOOTSTRAP_SEED,
+    DEFAULT_BOOTSTRAP_SAMPLES,
+    MAX_BOOTSTRAP_SAMPLES,
+    MIN_BOOTSTRAP_SAMPLES,
+    evaluate,
+)
 
 WARNINGS = [
     "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
@@ -28,9 +36,29 @@ def _matrix_shape(array, name):
         raise ValueError(f"{name} must be a nonempty 2D float32/64 matrix")
 
 
+def _json_provenance(value):
+    if not isinstance(value, Mapping):
+        raise ValueError("provenance must be a JSON-compatible object")
+
+    def copy(item):
+        if isinstance(item, Mapping):
+            if any(not isinstance(key, str) for key in item):
+                raise ValueError("provenance object keys must be strings")
+            return {key: copy(child) for key, child in item.items()}
+        if isinstance(item, (list, tuple)):
+            return [copy(child) for child in item]
+        if item is None or isinstance(item, (str, bool, int)):
+            return item
+        if isinstance(item, (float, np.floating)) and np.isfinite(item):
+            return float(item)
+        raise ValueError("provenance must contain only finite JSON values")
+
+    return copy(value)
+
+
 def _numeric_row_counts(inputs, batch_rows):
     """Count exact numeric rows after dtype-independent float64 canonicalization."""
-    counts = Counter()
+    counts: Counter[bytes] = Counter()
     for start in range(0, len(inputs), batch_rows):
         rows = np.array(inputs[start:start + batch_rows], dtype=np.float64, order='C', copy=True)
         rows[rows == 0] = 0.0  # Numeric equality does not distinguish signed zero.
@@ -54,11 +82,12 @@ def _overlap_check(discovery, validation, batch_rows):
 def study(weights, discovery, validation, *, candidates=None, configs=None, selected=None,
           selection_metric="propagated_mse", batch_rows=256, max_elements=4_000_000,
           max_output_elements=4_000_000, title="Candidate validation study",
-          bootstrap_samples=DEFAULT_BOOTSTRAP_SAMPLES) -> dict:
+          bootstrap_samples=DEFAULT_BOOTSTRAP_SAMPLES, provenance=None) -> dict:
     """Freeze each candidate, select on discovery only, and report validation.
 
     candidates maps names to ALREADY-dequantized matrices; nothing is inferred
     about the exporter. configs are generated once per study from base weights.
+    Optional provenance is copied as JSON-compatible study_provenance evidence.
     """
     if candidates is None:
         candidates = {}
@@ -66,6 +95,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
         raise ValueError("candidates must map names to dequantized arrays")
     if not isinstance(title, str) or len(title) > 500:
         raise ValueError("title must be a string of at most 500 characters")
+    provenance = None if provenance is None else _json_provenance(provenance)
     if selection_metric not in ("propagated_mse", "output_mse"):
         raise ValueError("selection_metric must be propagated_mse or output_mse")
     if type(batch_rows) is not int or not 1 <= batch_rows <= 4096:
@@ -108,7 +138,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
         raise ValueError("selected must be a known candidate ID")
     w = np.asarray(weights, dtype=np.float64)
     base_hash = fingerprint(weights)
-    cohorts = {}
+    cohorts: dict[str, dict[str, Any]] = {}
     for name, inputs in (("discovery", discovery), ("validation", validation)):
         cohorts[name] = {"schema_version": 1, "title": title, "sample_label": f"user-declared {name}",
                          "shapes": {"weights": list(w.shape), "inputs": list(inputs.shape),
@@ -117,7 +147,7 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                                         "numpy_version": np.__version__, "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
                                         "cohort": name, "batch_rows": batch_rows},
                          "configurations": [], "ranking_reversals": [], "warnings": list(WARNINGS)}
-    confidence = {"method": "row_percentile_bootstrap", "seed": BOOTSTRAP_SEED,
+    confidence: dict[str, Any] = {"method": "row_percentile_bootstrap", "seed": BOOTSTRAP_SEED,
                   "bootstrap_samples": bootstrap_samples, "confidence_level": BOOTSTRAP_CONFIDENCE_LEVEL,
                   "minimum_samples": MIN_BOOTSTRAP_SAMPLES, "resampling_unit": "input_row",
                   "used_for_selection": False, "cohorts": {}}
@@ -188,6 +218,8 @@ def study(weights, discovery, validation, *, candidates=None, configs=None, sele
                                "exact_row_overlap": overlap},
               "confidence_intervals": confidence,
               "warnings": warnings}
+    if provenance is not None:
+        result['study_provenance'] = provenance
     try:
         json.dumps(result, allow_nan=False)
     except ValueError as exc:

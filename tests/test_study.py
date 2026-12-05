@@ -1,12 +1,14 @@
 import json
 import unittest
-from unittest.mock import patch
 from importlib import import_module
+from unittest.mock import patch
+
+import numpy as np
+
+from roundofflab.quantize import Config
+from roundofflab.study import study
 
 study_module = import_module('roundofflab.study')
-import numpy as np
-from roundofflab.study import study
-from roundofflab.quantize import Config
 
 
 def fixture():
@@ -136,7 +138,7 @@ class StudyTests(unittest.TestCase):
     def test_input_immutability_and_budget_before_quantization(self):
         w,d,v,c=fixture();old=[a.copy() for a in [w,d,v,*c.values()]]
         study(w,d,v,candidates=c)
-        for actual,previous in zip([w,d,v,*c.values()],old):np.testing.assert_array_equal(actual,previous)
+        for actual,previous in zip([w,d,v,*c.values()],old, strict=False):np.testing.assert_array_equal(actual,previous)
         with patch.object(study_module, 'quantize',side_effect=AssertionError('budget must run first')):
             with self.assertRaisesRegex(ValueError,'element'):
                 study(w,d,v,candidates=c,configs=[Config()],max_elements=1)
@@ -159,6 +161,19 @@ class StudyTests(unittest.TestCase):
         self.assertNotIn('percentile',policy)
         self.assertIn('float64',policy)
         self.assertIsNone(r['cohorts']['discovery']['configurations'][0]['quantization_policy'])
+
+    def test_optional_json_provenance_is_recorded_without_affecting_selection(self):
+        w,d,v,c=fixture()
+        baseline=study(w,d,v,candidates=c)
+        metadata={'model':{'name':'tiny-local','seed':1729},'quantizer':{'name':'quanto','version':'0.2.7'}}
+        result=study(w,d,v,candidates=c,provenance=metadata)
+        self.assertEqual(result['study_provenance'],metadata)
+        self.assertEqual(result['selection'],baseline['selection'])
+        metadata['model']['name']='changed'
+        self.assertEqual(result['study_provenance']['model']['name'],'tiny-local')
+        for invalid in ('not-an-object', {'value':float('nan')}, {1:'non-string-key'}):
+            with self.subTest(provenance=invalid), self.assertRaises(ValueError):
+                study(w,d,v,candidates=c,provenance=invalid)
 
     def test_bad_candidates_configs_and_data(self):
         w,d,v,c=fixture()

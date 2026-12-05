@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 from itertools import combinations
 
 import numpy as np
@@ -24,7 +23,7 @@ def fingerprint(value: np.ndarray) -> str:
 
 def _bounds(size: int, maximum: int) -> list[list[int]]:
     edges = np.linspace(0, size, min(size, maximum) + 1, dtype=int)
-    return [[int(a), int(b)] for a, b in zip(edges[:-1], edges[1:])]
+    return [[int(a), int(b)] for a, b in zip(edges[:-1], edges[1:], strict=False)]
 
 
 def _heatmap(error: np.ndarray) -> dict:
@@ -96,7 +95,7 @@ def analyze(weights: np.ndarray, inputs: np.ndarray, configs=None, *,
                 raise ValueError("reference output is nonfinite; rescale your matrices")
             reference_rms = float(_rms(reference))
             channel_rms = _rms(reference, axis=0)
-            for config, config_id in zip(configs, config_ids):
+            for config, config_id in zip(configs, config_ids, strict=False):
                 quantized = quantize(w, config)
                 dw = quantized.weights - w
                 output = x @ quantized.weights.T

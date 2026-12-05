@@ -1,22 +1,34 @@
 import json
-from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
-
-NUMPY_VERSION = re.compile(rb'("numpy_version"\s*:\s*")[^"]+(")')
-
-
-def stable_artifact(content: bytes) -> bytes:
-    """Ignore only the runtime NumPy version recorded in genuine provenance."""
-    return NUMPY_VERSION.sub(rb'\1<numpy-version>\2', content)
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from artifact_compat import compare_artifacts
 
 
 class SiteExampleTests(unittest.TestCase):
+    def test_same_environment_examples_are_byte_deterministic(self):
+        root = Path(__file__).resolve().parents[1]
+        for script_name, filenames in (
+            ('build_study.py', ('report.json', 'index.html', 'weights.npy', 'discovery.npy',
+                                'validation.npy', 'absmax-export.npy', 'p95-export.npy',
+                                'candidates.json')),
+            ('build_site.py', ('report.json', 'index.html', 'preview.svg', '.nojekyll')),
+        ):
+            with self.subTest(script=script_name), tempfile.TemporaryDirectory() as first, \
+                    tempfile.TemporaryDirectory() as second:
+                for output in (first, second):
+                    result = subprocess.run([sys.executable, str(root / 'examples' / script_name),
+                                             '--out', output], text=True, capture_output=True, timeout=45)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                for name in filenames:
+                    self.assertEqual((Path(first) / name).read_bytes(),
+                                     (Path(second) / name).read_bytes(), f'{script_name}: {name}')
+
     def test_study_example_is_reproducible_from_manifest(self):
         script = Path(__file__).resolve().parents[1] / 'examples' / 'build_study.py'
         with tempfile.TemporaryDirectory() as tmp:
@@ -64,8 +76,8 @@ class SiteExampleTests(unittest.TestCase):
             for name in ('index.html', 'report.json', 'preview.svg', '.nojekyll'):
                 with self.subTest(artifact=name):
                     self.assertTrue((root / 'docs' / name).is_file(), f'missing docs/{name}')
-                    self.assertEqual(stable_artifact((Path(tmp) / name).read_bytes()),
-                                     stable_artifact((root / 'docs' / name).read_bytes()))
+                    compare_artifacts((Path(tmp) / name).read_bytes(),
+                                      (root / 'docs' / name).read_bytes(), Path(name).suffix)
 
     def test_checked_in_study_artifacts_match_example_generator(self):
         root = Path(__file__).resolve().parents[1]
@@ -76,8 +88,8 @@ class SiteExampleTests(unittest.TestCase):
             self.assertEqual(run.returncode, 0, run.stderr)
             for name in ('index.html', 'report.json'):
                 with self.subTest(artifact=name):
-                    self.assertEqual(stable_artifact((Path(tmp) / name).read_bytes()),
-                                     stable_artifact((root / 'docs' / 'study' / name).read_bytes()))
+                    compare_artifacts((Path(tmp) / name).read_bytes(),
+                                      (root / 'docs' / 'study' / name).read_bytes(), Path(name).suffix)
 
 
 if __name__ == '__main__':

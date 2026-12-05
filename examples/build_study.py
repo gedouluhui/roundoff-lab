@@ -1,9 +1,11 @@
 """Public synthetic fixture, not a third-party quantizer or model benchmark."""
 from __future__ import annotations
+
 import argparse
 import json
 from pathlib import Path
-from roundofflab import Config, quantize, study, render_report
+
+from roundofflab import Config, quantize, render_report, study
 from roundofflab.demo import make_demo
 from roundofflab.io import npy_bytes, write_artifacts
 

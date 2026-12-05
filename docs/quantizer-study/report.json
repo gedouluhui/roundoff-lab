@@ -1,0 +1,623 @@
+{
+  "schema_version": 2,
+  "report_type": "validation_study",
+  "title": "Quanto qint8: one local Linear, discovery versus holdout",
+  "cohorts": {
+    "discovery": {
+      "schema_version": 1,
+      "title": "Quanto qint8: one local Linear, discovery versus holdout",
+      "sample_label": "local generated discovery; projection; no task labels",
+      "shapes": {
+        "weights": [
+          4,
+          8
+        ],
+        "inputs": [
+          8,
+          8
+        ],
+        "output": [
+          8,
+          4
+        ]
+      },
+      "provenance": {
+        "weight_sha256": "cc6a321ae04662436029c517d29ae580150ef70077177e0ef8e545acb6042510",
+        "input_sha256": "3f3e012f908c9de0cae296b0c1ac11780ba102b5b741b58a0414ea44d07f500c",
+        "numpy_version": "2.5.4",
+        "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
+        "cohort": "discovery",
+        "batch_rows": 256
+      },
+      "configurations": [
+        {
+          "id": "external:optimum-quanto-qint8",
+          "origin": "external_dequantized",
+          "candidate_sha256": "d6a302afb2773256bdcc8fcb540dcc733774fcadac8fdb92fda842d9d5cf1c7f",
+          "quantization_policy": null,
+          "bits": null,
+          "mode": "external",
+          "group_size": null,
+          "percentile": null,
+          "metrics": {
+            "weight_mse": 5.673158820621961e-07,
+            "weight_max_abs_error": 0.0013093948364257812,
+            "scale_count": null,
+            "clipped_count": null,
+            "output_mse": 4.188591855609647e-06,
+            "propagated_mse": 4.188591855609648e-06,
+            "output_max_abs_error": 0.005367308966389039,
+            "propagated_max_abs_error": 0.005367308966389039,
+            "relative_output_l2": 0.002458424692649819,
+            "relative_propagated_l2": 0.0024584246926498193
+          },
+          "channels": [
+            {
+              "index": 0,
+              "output_mse": 5.833649790682991e-06,
+              "propagated_mse": 5.8336497906830126e-06,
+              "reference_rms": 0.7849969956093835,
+              "weight_mse": 7.399359377592141e-07
+            },
+            {
+              "index": 1,
+              "output_mse": 4.544307933047161e-06,
+              "propagated_mse": 4.544307933047136e-06,
+              "reference_rms": 1.0178540927095798,
+              "weight_mse": 7.460077248670064e-07
+            },
+            {
+              "index": 2,
+              "output_mse": 3.441304195758499e-06,
+              "propagated_mse": 3.4413041957584397e-06,
+              "reference_rms": 0.7589199363250386,
+              "weight_mse": 4.821648012659495e-07
+            },
+            {
+              "index": 3,
+              "output_mse": 2.9351055029499406e-06,
+              "propagated_mse": 2.9351055029500016e-06,
+              "reference_rms": 0.7375142536877413,
+              "weight_mse": 3.011550643566146e-07
+            }
+          ],
+          "heatmap": {
+            "metric": "mean_absolute_weight_error",
+            "row_bounds": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            "col_bounds": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ]
+            ],
+            "values": [
+              [
+                0.0012485086917877197,
+                0.0,
+                0.0012537245638668537,
+                0.0004764050245285034,
+                0.001248866319656372,
+                0.0002101995050907135,
+                0.0006537437438964844,
+                0.0007284879684448242
+              ],
+              [
+                0.0002010837197303772,
+                0.0,
+                5.474686622619629e-05,
+                0.0011465847492218018,
+                0.0012264661490917206,
+                0.0011610090732574463,
+                0.0013093948364257812,
+                0.00020807981491088867
+              ],
+              [
+                0.0011740177869796753,
+                0.0003087073564529419,
+                0.00011011958122253418,
+                0.000317305326461792,
+                0.00026044249534606934,
+                0.0011417344212532043,
+                0.0009484216570854187,
+                0.0
+              ],
+              [
+                0.0,
+                0.0007871352136135101,
+                0.00021892786026000977,
+                0.0004635453224182129,
+                0.0007803961634635925,
+                0.00045880675315856934,
+                0.00046520307660102844,
+                0.0007006563246250153
+              ]
+            ]
+          },
+          "worst_samples": [
+            {
+              "sample_index": 6,
+              "output_channel": 1,
+              "max_abs_error": 0.005367308966389039
+            },
+            {
+              "sample_index": 1,
+              "output_channel": 0,
+              "max_abs_error": 0.003473410063008997
+            },
+            {
+              "sample_index": 5,
+              "output_channel": 2,
+              "max_abs_error": 0.0033591486147738214
+            },
+            {
+              "sample_index": 3,
+              "output_channel": 3,
+              "max_abs_error": 0.003093467713604345
+            },
+            {
+              "sample_index": 0,
+              "output_channel": 0,
+              "max_abs_error": 0.002878993996604684
+            }
+          ],
+          "rounding_mask_detected": false,
+          "execution": {
+            "maximum_batch_rows": 8,
+            "batches": 1
+          }
+        }
+      ],
+      "ranking_reversals": [],
+      "warnings": [
+        "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
+        "Validation independence and absence of leakage are not verified; separate files do not establish independence.",
+        "External matrices and labels are user-declared; shape equality does not establish coordinate alignment or quantizer identity.",
+        "Observed forward error and direct float64 propagated weight error are different numerical measurements.",
+        "Repeatedly tuning after viewing validation reuses that data; use fresh inputs before broader conclusions."
+      ]
+    },
+    "validation": {
+      "schema_version": 1,
+      "title": "Quanto qint8: one local Linear, discovery versus holdout",
+      "sample_label": "local generated validation; projection; no task labels",
+      "shapes": {
+        "weights": [
+          4,
+          8
+        ],
+        "inputs": [
+          8,
+          8
+        ],
+        "output": [
+          8,
+          4
+        ]
+      },
+      "provenance": {
+        "weight_sha256": "cc6a321ae04662436029c517d29ae580150ef70077177e0ef8e545acb6042510",
+        "input_sha256": "3774f44a73fb87ccab33eb88d15a21cdd57e869bf308c7a3ffd969bf9b7f5ac8",
+        "numpy_version": "2.5.4",
+        "numerical_policy": "float64 rowwise matvec; ordered scaled sum of squares; separate forward and propagated errors",
+        "cohort": "validation",
+        "batch_rows": 256
+      },
+      "configurations": [
+        {
+          "id": "external:optimum-quanto-qint8",
+          "origin": "external_dequantized",
+          "candidate_sha256": "d6a302afb2773256bdcc8fcb540dcc733774fcadac8fdb92fda842d9d5cf1c7f",
+          "quantization_policy": null,
+          "bits": null,
+          "mode": "external",
+          "group_size": null,
+          "percentile": null,
+          "metrics": {
+            "weight_mse": 5.673158820621961e-07,
+            "weight_max_abs_error": 0.0013093948364257812,
+            "scale_count": null,
+            "clipped_count": null,
+            "output_mse": 5.393488232869963e-06,
+            "propagated_mse": 5.393488232869979e-06,
+            "output_max_abs_error": 0.005355291173534837,
+            "propagated_max_abs_error": 0.0053552911735349484,
+            "relative_output_l2": 0.003174488883599508,
+            "relative_propagated_l2": 0.0031744888835995126
+          },
+          "channels": [
+            {
+              "index": 0,
+              "output_mse": 6.602530577198248e-06,
+              "propagated_mse": 6.602530577198338e-06,
+              "reference_rms": 0.8065595498584588,
+              "weight_mse": 7.399359377592141e-07
+            },
+            {
+              "index": 1,
+              "output_mse": 8.090734071245337e-06,
+              "propagated_mse": 8.09073407124532e-06,
+              "reference_rms": 0.6967789907381355,
+              "weight_mse": 7.460077248670064e-07
+            },
+            {
+              "index": 2,
+              "output_mse": 3.599856633940104e-06,
+              "propagated_mse": 3.5998566339401153e-06,
+              "reference_rms": 0.8040967360277953,
+              "weight_mse": 4.821648012659495e-07
+            },
+            {
+              "index": 3,
+              "output_mse": 3.280831649096166e-06,
+              "propagated_mse": 3.2808316490961386e-06,
+              "reference_rms": 0.5985138205803135,
+              "weight_mse": 3.011550643566146e-07
+            }
+          ],
+          "heatmap": {
+            "metric": "mean_absolute_weight_error",
+            "row_bounds": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ]
+            ],
+            "col_bounds": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ]
+            ],
+            "values": [
+              [
+                0.0012485086917877197,
+                0.0,
+                0.0012537245638668537,
+                0.0004764050245285034,
+                0.001248866319656372,
+                0.0002101995050907135,
+                0.0006537437438964844,
+                0.0007284879684448242
+              ],
+              [
+                0.0002010837197303772,
+                0.0,
+                5.474686622619629e-05,
+                0.0011465847492218018,
+                0.0012264661490917206,
+                0.0011610090732574463,
+                0.0013093948364257812,
+                0.00020807981491088867
+              ],
+              [
+                0.0011740177869796753,
+                0.0003087073564529419,
+                0.00011011958122253418,
+                0.000317305326461792,
+                0.00026044249534606934,
+                0.0011417344212532043,
+                0.0009484216570854187,
+                0.0
+              ],
+              [
+                0.0,
+                0.0007871352136135101,
+                0.00021892786026000977,
+                0.0004635453224182129,
+                0.0007803961634635925,
+                0.00045880675315856934,
+                0.00046520307660102844,
+                0.0007006563246250153
+              ]
+            ]
+          },
+          "worst_samples": [
+            {
+              "sample_index": 7,
+              "output_channel": 0,
+              "max_abs_error": 0.0053552911735349484
+            },
+            {
+              "sample_index": 0,
+              "output_channel": 1,
+              "max_abs_error": 0.0038822816265955407
+            },
+            {
+              "sample_index": 3,
+              "output_channel": 1,
+              "max_abs_error": 0.0035015647452549814
+            },
+            {
+              "sample_index": 1,
+              "output_channel": 0,
+              "max_abs_error": 0.003328082582093439
+            },
+            {
+              "sample_index": 6,
+              "output_channel": 1,
+              "max_abs_error": 0.003118603949341492
+            }
+          ],
+          "rounding_mask_detected": false,
+          "execution": {
+            "maximum_batch_rows": 8,
+            "batches": 1
+          }
+        }
+      ],
+      "ranking_reversals": [],
+      "warnings": [
+        "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
+        "Validation independence and absence of leakage are not verified; separate files do not establish independence.",
+        "External matrices and labels are user-declared; shape equality does not establish coordinate alignment or quantizer identity.",
+        "Observed forward error and direct float64 propagated weight error are different numerical measurements.",
+        "Repeatedly tuning after viewing validation reuses that data; use fresh inputs before broader conclusions."
+      ]
+    }
+  },
+  "selection": {
+    "method": "discovery_minimum",
+    "candidate_id": "external:optimum-quanto-qint8",
+    "metric": "propagated_mse",
+    "discovery_value": 4.188591855609648e-06,
+    "validation_value": 5.393488232869979e-06,
+    "validation_best_ids": [
+      "external:optimum-quanto-qint8"
+    ],
+    "excess_validation_metric": 0.0
+  },
+  "cohort_checks": {
+    "identical_values": false,
+    "independence_verified": false,
+    "exact_row_overlap": {
+      "method": "float64_numeric_row_sha256_multiset",
+      "shared_row_occurrences": 0,
+      "discovery_sample_count": 8,
+      "validation_sample_count": 8,
+      "discovery_fraction": 0.0,
+      "validation_fraction": 0.0,
+      "status": "no_exact_overlap"
+    }
+  },
+  "confidence_intervals": {
+    "method": "row_percentile_bootstrap",
+    "seed": 1729,
+    "bootstrap_samples": 1000,
+    "confidence_level": 0.95,
+    "minimum_samples": 2,
+    "resampling_unit": "input_row",
+    "used_for_selection": false,
+    "cohorts": {
+      "discovery": {
+        "sample_count": 8,
+        "status": "ok",
+        "configurations": {
+          "external:optimum-quanto-qint8": {
+            "output_mse": {
+              "lower": 2.411965639113014e-06,
+              "upper": 6.501143557822686e-06
+            },
+            "propagated_mse": {
+              "lower": 2.411965639113029e-06,
+              "upper": 6.5011435578227255e-06
+            }
+          }
+        }
+      },
+      "validation": {
+        "sample_count": 8,
+        "status": "ok",
+        "configurations": {
+          "external:optimum-quanto-qint8": {
+            "output_mse": {
+              "lower": 3.146933891447901e-06,
+              "upper": 7.711914484252491e-06
+            },
+            "propagated_mse": {
+              "lower": 3.1469338914478777e-06,
+              "upper": 7.711914484252537e-06
+            }
+          }
+        }
+      }
+    }
+  },
+  "warnings": [
+    "Tiny randomly initialized local model: not a pretrained-model or task-accuracy benchmark.",
+    "Only the selected Linear weights are quantized; its bias and the rest of the model are outside this matrix study.",
+    "Disjoint generated indices and zero exact row overlap do not prove independence for real-world data.",
+    "Single-layer numerical evidence, not model accuracy, significance or deployment performance.",
+    "Validation independence and absence of leakage are not verified; separate files do not establish independence.",
+    "External matrices and labels are user-declared; shape equality does not establish coordinate alignment or quantizer identity.",
+    "Observed forward error and direct float64 propagated weight error are different numerical measurements.",
+    "Repeatedly tuning after viewing validation reuses that data; use fresh inputs before broader conclusions."
+  ],
+  "study_provenance": {
+    "study_kind": "third_party_weight_only_quantizer",
+    "scope": "single bias-free Linear contribution; no pretrained model, training, dataset or task evaluation",
+    "model": {
+      "kind": "local_tiny_pytorch_feedforward",
+      "seed": 1729,
+      "architecture": [
+        "nn.Linear(8, 8)",
+        "nn.GELU()",
+        "projection: nn.Linear(8, 4)"
+      ],
+      "state_sha256_before_quantization": "a003c2a43341c10135b5db5ebb2fe6cfcd579e6640ac4f6a96174439cb379a9c",
+      "parameter_count": 108
+    },
+    "layer": {
+      "name": "projection",
+      "type": "torch.nn.modules.linear.Linear",
+      "shape": [
+        4,
+        8
+      ],
+      "bias_included_in_study": false,
+      "quantized_linear_count": 1
+    },
+    "quantizer": {
+      "name": "optimum-quanto",
+      "version": "0.2.7",
+      "weight_type": "qint8",
+      "activation_type": null,
+      "include": [
+        "projection"
+      ],
+      "dequantized_export": "optimum-quanto-qint8.npy",
+      "calibration_note": "Discovery forwards run under Quanto Calibration; qint8 weight-only scales are weight-derived and no activation quantizer is enabled."
+    },
+    "versions": {
+      "roundofflab": "0.2.0a3",
+      "torch": "2.6.0+cpu",
+      "numpy": "2.5.4",
+      "python": "3.12.3",
+      "device": "cpu"
+    },
+    "hashes": {
+      "reference_sha256": "cc6a321ae04662436029c517d29ae580150ef70077177e0ef8e545acb6042510",
+      "candidate_sha256": "d6a302afb2773256bdcc8fcb540dcc733774fcadac8fdb92fda842d9d5cf1c7f"
+    },
+    "cohorts": {
+      "discovery": {
+        "role": "calibration",
+        "shape": [
+          8,
+          8
+        ],
+        "dtype": "float32",
+        "sha256": "3f3e012f908c9de0cae296b0c1ac11780ba102b5b741b58a0414ea44d07f500c",
+        "batch_size": 4,
+        "batch_count": 2,
+        "source_sample_indices": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "used_for_quantizer_calibration": true
+      },
+      "validation": {
+        "role": "holdout",
+        "shape": [
+          8,
+          8
+        ],
+        "dtype": "float32",
+        "sha256": "3774f44a73fb87ccab33eb88d15a21cdd57e869bf308c7a3ffd969bf9b7f5ac8",
+        "batch_size": 4,
+        "batch_count": 2,
+        "source_sample_indices": [
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ],
+        "used_for_quantizer_calibration": false
+      }
+    },
+    "cohort_design": {
+      "input_seed": 2718,
+      "disjoint_source_indices": true,
+      "exact_numeric_overlap_checked_by_study": true,
+      "independence_verified": false
+    },
+    "offline": {
+      "network_used": false,
+      "downloads": false
+    }
+  }
+}

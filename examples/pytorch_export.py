@@ -6,8 +6,10 @@ not depend on torch, and never imports torch while reading your matrices.
 import argparse
 import json
 from pathlib import Path
+
 import numpy as np
-from roundofflab import study, render_report
+
+from roundofflab import render_report, study
 from roundofflab.io import npy_bytes, write_artifacts
 
 

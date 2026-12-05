@@ -8,6 +8,10 @@ Compare weight-only quantization policies on your own matrices, inspect which ou
 
 [![CI](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml/badge.svg)](https://github.com/gedouluhui/roundoff-lab/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Release](https://img.shields.io/github/v/tag/gedouluhui/roundoff-lab?label=release&sort=semver)](https://github.com/gedouluhui/roundoff-lab/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/gedouluhui/roundoff-lab/blob/main/pyproject.toml)
+[![License](https://img.shields.io/github/license/gedouluhui/roundoff-lab)](LICENSE)
+[![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/roundoff-lab/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/roundoff-lab)
 
 ![Measured errors on two synthetic input conditions](docs/preview.svg)
 
@@ -61,6 +65,20 @@ report = study(w, discovery, validation,
 ```
 
 With PyTorch already installed, `python examples/pytorch_export.py --out torch-example` exercises a **real quantized tensor's `dequantize()`** and a deliberately wrong export omitting its zero point. The data is synthetic; it does not test pretrained models, activation quantization or deployed kernels. Torch is not installed by RoundoffLab and is not a runtime dependency. The optional integration test is explicitly skipped when unavailable.
+
+### Real third-party weight-only quantizer study
+
+The optional [`quantizer_study.py`](examples/quantizer_study.py) goes beyond a RoundoffLab-generated fixture. It uses **Optimum Quanto 0.2.7** to qint8-quantize exactly one selected `nn.Linear(8, 4)` (`projection`) in a tiny, randomly initialized local PyTorch model. There is no model download, checkpoint, training, dataset or task evaluation.
+
+```sh
+python -m pip install -r examples/requirements-quanto.txt
+python -m pip install .
+python examples/quantizer_study.py --out quanto-study
+```
+
+The first eight generated rows are calibration/discovery batches; the last eight are disjoint holdout/validation batches and are never used by the quantizer. Discovery forwards run under Quanto's `Calibration` context, but this is weight-only qint8: scales are weight-derived and no activation quantizer is enabled. The script exports the original and **real Quanto dequantized** weight matrices, then calls `study()` with the dequantized matrix as the sole external candidate. The bias and other model layers are outside this single-layer measurement.
+
+`report.json` and `index.html` contain the comparison; `study.json` records the model/state identity, selected layer/type/shape, package and framework versions, reference/candidate/cohort SHA-256 fingerprints, source row indices and the one-quantized-Linear check. The checked-in [sanitized report](docs/quantizer-study/report.json), [provenance](docs/quantizer-study/study.json) and [offline HTML](docs/quantizer-study/index.html) omit raw tensors and local paths. The HTML also embeds the same report data. Results describe this tiny model's matrix contribution only: **no task accuracy, perplexity, deployment speed or pretrained-model quality is claimed**. The optional integration is skipped when Torch/Quanto are absent and runs separately in CI with pinned CPU dependencies.
 
 ## A small example with a real consequence
 
@@ -175,7 +193,7 @@ python -m pip install build
 python -m build
 ```
 
-Tests include hand-calculated ties, a separate scalar quantization oracle, zero and tail groups, independent output arithmetic, isotropic-input ranking controls, real CLI round trips, overwrite protection and inert script-injection strings. Named mutations run only in disposable source copies and must be caught by their designated assertions, including validation-driven reselection, external-candidate re-quantization and conflation of the two error measurements. One optional JavaScript arithmetic regression requires Node.js (otherwise explicitly skipped); Node is not a runtime dependency. These tests establish their stated cases, not arbitrary-model correctness. The CI matrix covers Linux and Windows; see the actual workflow run rather than assuming every platform passed.
+Tests include hand-calculated ties, a separate scalar quantization oracle, zero and tail groups, independent output arithmetic, isotropic-input ranking controls, real CLI round trips, overwrite protection and inert script-injection strings. Generated examples must be **byte-identical when regenerated twice in one environment**. Checked-in cross-version artifacts instead use `scripts/artifact_compat.py`: object keys/order, lengths, scalar types, labels and HTML bytes stay exact; finite floating-point values may differ only within `rtol=1e-12`, `atol=1e-15`, and only the genuine `numpy_version` provenance string is normalized. A one-ULP regression proves the compatibility check does not silently restore raw-byte equality. Named mutations run only in disposable source copies and must be caught by their designated assertions, including validation-driven reselection, external-candidate re-quantization and conflation of the two error measurements. One optional JavaScript arithmetic regression requires Node.js (otherwise explicitly skipped); Node is not a runtime dependency. The separate real quantizer integration requires the pinned optional requirements and is skipped in the NumPy-only test environment. These tests establish their stated cases, not arbitrary-model correctness. The CI matrix covers Linux and Windows and now also runs for `v*` tags; see the actual workflow run rather than assuming every platform passed.
 
 Please report a minimal W/X reproduction, policy configuration, package/NumPy versions, expected result and actual result. Do not attach private model weights or sensitive inputs. Small numerical counterexamples and clearer diagnostics are especially welcome; new quantization families should come with an explicit contract and independent reference.
 
@@ -204,7 +222,7 @@ python -m roundofflab analyze --weights missing.npy --inputs missing.npy --out i
 Expected: The missing matrices are rejected with exit 2 and no report is published.
 
 ### Evidence and coverage boundaries
-Evidence includes hand-calculated ties, a separate scalar quantization oracle, zero/tail groups, independent output arithmetic, isotropic ranking controls, real CLI round trips, overwrite protection, inert injection strings, and named mutations. Measurements are single-layer float64 diagnostics, not deployment-kernel or model-accuracy results.
+Evidence includes hand-calculated ties, a separate scalar quantization oracle, zero/tail groups, independent output arithmetic, isotropic ranking controls, real CLI round trips, overwrite protection, inert injection strings, named mutations, same-environment byte determinism, tight cross-version semantic artifact comparison with a last-bit regression, and an optional real pinned Quanto export. Measurements are single-layer float64 diagnostics, not deployment-kernel or model-accuracy results.
 
 ### Support status
 Version 0.2.0a3 is an alpha supporting Python 3.10+ and NumPy. GitHub release assets are documented; this is not a PyPI installation instruction. Maintenance is best-effort with no SLA.

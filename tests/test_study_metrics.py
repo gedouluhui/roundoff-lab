@@ -1,5 +1,7 @@
 import unittest
+
 import numpy as np
+
 from roundofflab.study_metrics import evaluate
 
 
@@ -8,8 +10,8 @@ class BatchedMetricsTests(unittest.TestCase):
         rng = np.random.default_rng(19)
         w = rng.normal(size=(3, 7)); q = w + rng.normal(size=w.shape) * .2
         x = rng.normal(size=(11, 7))
-        ref = np.array([[sum(float(a)*float(b) for a,b in zip(row,wr)) for wr in w] for row in x])
-        out = np.array([[sum(float(a)*float(b) for a,b in zip(row,wr)) for wr in q] for row in x])
+        ref = np.array([[sum(float(a)*float(b) for a,b in zip(row,wr, strict=False)) for wr in w] for row in x])
+        out = np.array([[sum(float(a)*float(b) for a,b in zip(row,wr, strict=False)) for wr in q] for row in x])
         propagation = np.array([[sum(float(row[i])*(float(q[o,i])-float(w[o,i])) for i in range(7)) for o in range(3)] for row in x])
         before = [a.copy() for a in (w,q,x)]
         for batch in (1,3,256):
@@ -20,7 +22,7 @@ class BatchedMetricsTests(unittest.TestCase):
             self.assertEqual(r['execution']['maximum_batch_rows'], min(batch,len(x)))
             for i,c in enumerate(r['channels']):
                 self.assertAlmostEqual(c['output_mse'], float(np.mean((out-ref)[:,i]**2)))
-        for actual,old in zip((w,q,x),before):
+        for actual,old in zip((w,q,x),before, strict=False):
             np.testing.assert_array_equal(actual,old)
 
     def test_bootstrap_interval_has_hand_derived_percentile_bounds(self):
@@ -91,7 +93,7 @@ class BatchedMetricsTests(unittest.TestCase):
             backing=np.zeros((a.shape[0]*2,a.shape[1]*2));backing[::2,::2]=a
             return [a.copy(order='C'),a.copy(order='F'),backing[::2,::2],a[:,::-1].copy()[:,::-1]]
         reference=evaluate(w,q,x,batch_rows=1)
-        for ww,qq in zip(views(w),views(q)):
+        for ww,qq in zip(views(w),views(q), strict=False):
             for xx in views(x):
                 for batch in (1,3,256):
                     actual=evaluate(ww,qq,xx,batch_rows=batch)

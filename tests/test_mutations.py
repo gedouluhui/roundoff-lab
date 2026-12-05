@@ -1,11 +1,11 @@
 """Prove selected regressions are detected. Mutate only disposable source copies."""
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 
 class MutationTests(unittest.TestCase):
