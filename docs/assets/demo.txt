@@ -1,0 +1,11 @@
+$ roundofflab demo --out demo-quiet
+Report: demo-quiet\report.html
+JSON:   demo-quiet\report.json
+Policies: 6; strict ranking reversals: 7
+Single-layer evidence only; not a model-accuracy or performance benchmark.
+# exit 0: float32 weights and inputs; six policies compared
+
+$ roundofflab analyze --weights missing.npy --inputs demo-quiet/inputs.npy --out refused
+roundofflab: [Errno 2] No such file or directory: 'missing.npy'
+# exit 2: a missing input is refused, not guessed at
+

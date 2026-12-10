@@ -13,6 +13,10 @@ Compare weight-only quantization policies on your own matrices, inspect which ou
 [![License](https://img.shields.io/github/license/gedouluhui/roundoff-lab)](LICENSE)
 [![OpenSSF Scorecard](https://api.securityscorecards.dev/projects/github.com/gedouluhui/roundoff-lab/badge)](https://securityscorecards.dev/viewer/?uri=github.com/gedouluhui/roundoff-lab)
 
+![Recorded terminal session](docs/assets/demo.svg)
+
+*The demo builds float32 weights and inputs, then reports six policies and the strict ranking reversals between them. A missing input is refused with exit 2 rather than silently analysed. Paths shortened; every other character is the recorded output. Raw transcript: [docs/assets/demo.txt](docs/assets/demo.txt).*
+
 ![Measured errors on two synthetic input conditions](docs/preview.svg)
 
 ## New: discovery-frozen candidate validation (0.2 alpha)
