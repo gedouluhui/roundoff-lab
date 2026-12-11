@@ -14,10 +14,16 @@ from .report import render_report
 from .study import study
 from .study_metrics import DEFAULT_BOOTSTRAP_SAMPLES
 
+_EXAMPLES = """examples:
+  roundofflab demo --out demo-output
+  python examples/build_study.py --out candidate-study
+"""
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="roundofflab", description=
-        "Compare weight error and linear-layer output error. CPU fake quantization, no uploads.")
+        "Compare weight error and linear-layer output error. CPU fake quantization, no uploads.",
+        epilog=_EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", action="version", version="roundofflab " + __version__)
     sub = parser.add_subparsers(dest="command", required=True)
     demo = sub.add_parser("demo", help="generate synthetic inputs and a self-contained report")
